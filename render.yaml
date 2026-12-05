@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: project-sentinel-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn sentinel.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: AUTO_START_TARGET
+        value: "true"
+      - key: TARGET_MODE
+        value: "process"
+      - key: SNYK_ORG_SLUG
+        value: "ce2303aravind-boop"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: NEON_DATABASE_URL
+        sync: false
+      - key: CROWDSEC_CTI_API_KEY
+        sync: false
+      - key: SNYK_ORG_ID
+        sync: false
+      - key: SNYK_TOKEN
+        sync: false
