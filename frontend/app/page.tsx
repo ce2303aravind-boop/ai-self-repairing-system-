@@ -91,9 +91,10 @@ export default function SentinelDashboardPage() {
   useEffect(() => {
     loadSnapshot().catch(console.error);
 
-    if (supabase) {
+    const sb = supabase;
+    if (sb) {
       setRealtimeMode("Supabase Realtime");
-      const channel = supabase
+      const channel = sb
         .channel("sentinel-live")
         .on(
           "postgres_changes",
@@ -112,7 +113,7 @@ export default function SentinelDashboardPage() {
         .subscribe();
 
       return () => {
-        supabase.removeChannel(channel);
+        sb.removeChannel(channel);
       };
     }
 
