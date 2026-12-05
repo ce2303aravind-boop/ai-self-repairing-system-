@@ -1,0 +1,5 @@
+# Local runtime secrets & third-party minified bundles
+.env
+.env.*
+.venv/
+dashboard_static/vendor/

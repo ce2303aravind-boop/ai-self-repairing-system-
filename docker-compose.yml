@@ -1,0 +1,31 @@
+services:
+  target-app:
+    image: aravindgod/sentinel-target-app:latest
+    build:
+      context: ./target_app
+      dockerfile: Dockerfile
+    container_name: sentinel-target-app
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+
+  sentinel-control-plane:
+    image: aravindgod/sentinel-control-plane:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.sentinel
+    container_name: sentinel-control-plane
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - TARGET_APP_URL=http://target-app:8001
+      - TARGET_MODE=docker
+      - DOCKER_CONTAINER_NAME=sentinel-target-app
+      - AUTO_START_TARGET=false
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - target-app
+    restart: unless-stopped

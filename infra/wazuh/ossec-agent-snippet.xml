@@ -1,0 +1,29 @@
+<!-- Add to /var/ossec/etc/ossec.conf on your Wazuh Manager (Free Open Source) -->
+<ossec_config>
+  <!-- Forward high-severity runtime security alerts to Project Sentinel AI Backend -->
+  <integration>
+    <name>custom-sentinel</name>
+    <hook_url>https://YOUR-EC2-OR-TUNNEL-DOMAIN/webhooks/wazuh</hook_url>
+    <level>8</level>
+    <alert_format>json</alert_format>
+  </integration>
+
+  <!-- Watch Target App files for unauthorized tampering (FIM) -->
+  <syscheck>
+    <directories check_all="yes" realtime="yes">/opt/sentinel/target_app</directories>
+  </syscheck>
+
+  <!-- Active Response command triggered automatically for brute-force / SQLi -->
+  <command>
+    <name>sentinel-block-ip</name>
+    <executable>active-response-sentinel.sh</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <active-response>
+    <command>sentinel-block-ip</command>
+    <location>local</location>
+    <rules_id>5712,31103</rules_id>
+    <timeout>600</timeout>
+  </active-response>
+</ossec_config>

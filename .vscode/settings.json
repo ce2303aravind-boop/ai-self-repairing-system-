@@ -1,0 +1,10 @@
+{
+  "semgrep.scan.exclude": [
+    ".env",
+    ".env.*",
+    ".venv/**",
+    "dashboard_static/vendor/**"
+  ],
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.terminal.activateEnvironment": true
+}

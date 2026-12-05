@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Sentinel — AI Security & Self-Healing AIOps</title>
+  <script src="/vendor/tailwindcss.js"></script>
+  <script src="/vendor/react.production.min.js"></script>
+  <script src="/vendor/react-dom.production.min.js"></script>
+  <script src="/vendor/babel.min.js"></script>
+  <style>
+    body { background: #070b14; color: #e2e8f0; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.7); }
+    @keyframes pulseRing { 0% { opacity: 0.9; transform: scale(0.95); } 50% { opacity: 0.4; transform: scale(1.1); } 100% { opacity: 0.9; transform: scale(0.95); } }
+    .pulse-ring { animation: pulseRing 2s infinite ease-in-out; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    function Sparkline({ data, valueKey, maxVal = 100, stroke = "#38bdf8", alertThreshold }) {
+      const width = 320;
+      const height = 84;
+      const points = useMemo(() => {
+        if (!data || data.length === 0) return "";
+        const slice = data.slice(-30);
+        const top = Math.max(maxVal, ...slice.map(d => Number(d[valueKey] || 0)), 1);
+        return slice.map((d, i) => {
+          const x = slice.length === 1 ? width : (i / (slice.length - 1)) * width;
+          const y = height - (Math.min(top, Number(d[valueKey] || 0)) / top) * (height - 12) - 6;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+      }, [data, valueKey, maxVal]);
+
+      return (
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-20 overflow-visible">
+          {alertThreshold != null && (
+            <line
+              x1="0" x2={width}
+              y1={height - (Math.min(maxVal, alertThreshold) / maxVal) * (height - 12) - 6}
+              y2={height - (Math.min(maxVal, alertThreshold) / maxVal) * (height - 12) - 6}
+              stroke="#ef4444" strokeDasharray="4 4" strokeOpacity="0.45"
+            />
+          )}
+          {points && (
+            <polyline
+              fill="none"
+              stroke={stroke}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={points}
+            />
+          )}
+        </svg>
+      );
+    }
+
+    const STATUS_COLORS = {
+      RESOLVED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+      AWAITING_APPROVAL: "bg-amber-500/20 text-amber-300 border-amber-400/50",
+      REMEDIATING: "bg-sky-500/20 text-sky-300 border-sky-400/50",
+      VERIFYING: "bg-indigo-500/20 text-indigo-300 border-indigo-400/50",
+      ANALYZING: "bg-purple-500/20 text-purple-300 border-purple-400/50",
+      ESCALATED: "bg-rose-500/20 text-rose-300 border-rose-400/50",
+      REJECTED: "bg-slate-600/30 text-slate-300 border-slate-500/40",
+    };
+
+    const SEV_COLORS = {
+      CRITICAL: "bg-rose-500/20 text-rose-300 border-rose-500/40",
+      HIGH: "bg-orange-500/20 text-orange-300 border-orange-500/40",
+      MEDIUM: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+      LOW: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+    };
+
+    function App() {
+      const [status, setStatus] = useState(null);
+      const [metrics, setMetrics] = useState([]);
+      const [incidents, setIncidents] = useState([]);
+      const [findings, setFindings] = useState([]);
+      const [auditLogs, setAuditLogs] = useState([]);
+      const [targetLogs, setTargetLogs] = useState([]);
+      const [sseConnected, setSseConnected] = useState(false);
+      const [busyAction, setBusyAction] = useState("");
+      const [toast, setToast] = useState("");
+      const [lookupIp, setLookupIp] = useState("185.220.101.47");
+      const [crowdsecResult, setCrowdsecResult] = useState(null);
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(""), 3500);
+      };
+
+      const fetchAll = async () => {
+        try {
+          const [st, mt, inc, sec, aud, lg] = await Promise.all([
+            fetch("/api/status").then(r => r.json()),
+            fetch("/api/metrics?limit=40").then(r => r.json()),
+            fetch("/api/incidents?limit=25").then(r => r.json()),
+            fetch("/api/security/findings?limit=20").then(r => r.json()),
+            fetch("/api/audit-logs?limit=20").then(r => r.json()),
+            fetch("/api/logs").then(r => r.json()),
+          ]);
+          setStatus(st);
+          setMetrics(mt.metrics || []);
+          setIncidents(inc.incidents || []);
+          setFindings(sec.findings || []);
+          setAuditLogs(aud.audit_logs || []);
+          setTargetLogs(lg.logs || []);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      useEffect(() => {
+        fetchAll();
+        const es = new EventSource("/api/stream");
+        es.addEventListener("connected", () => setSseConnected(true));
+        es.addEventListener("metric", (e) => {
+          const parsed = JSON.parse(e.data);
+          setMetrics(prev => [...prev.slice(-39), parsed.payload]);
+        });
+        es.addEventListener("incident_created", (e) => {
+          const parsed = JSON.parse(e.data);
+          setIncidents(prev => [parsed.payload, ...prev.filter(x => x.id !== parsed.payload.id)]);
+          fetch("/api/audit-logs?limit=20").then(r => r.json()).then(d => setAuditLogs(d.audit_logs || []));
+        });
+        es.addEventListener("incident_updated", (e) => {
+          const parsed = JSON.parse(e.data);
+          setIncidents(prev => prev.map(x => x.id === parsed.payload.id ? parsed.payload : x));
+          fetch("/api/audit-logs?limit=20").then(r => r.json()).then(d => setAuditLogs(d.audit_logs || []));
+          fetch("/api/logs").then(r => r.json()).then(d => setTargetLogs(d.logs || []));
+        });
+        es.addEventListener("security_finding", (e) => {
+          const parsed = JSON.parse(e.data);
+          setFindings(prev => [parsed.payload, ...prev.filter(x => x.id !== parsed.payload.id)]);
+        });
+        es.onerror = () => setSseConnected(false);
+
+        const poll = setInterval(() => {
+          fetch("/api/logs").then(r => r.json()).then(d => setTargetLogs(d.logs || [])).catch(() => {});
+        }, 5000);
+        return () => { es.close(); clearInterval(poll); };
+      }, []);
+
+      const latest = metrics[metrics.length - 1] || status?.latest_metric || {};
+      const pendingApprovals = incidents.filter(i => i.status === "AWAITING_APPROVAL" || i.status === "ESCALATED");
+
+      const triggerScenario = async (scenario, label) => {
+        setBusyAction(scenario);
+        try {
+          await fetch(`/api/demo/simulate/${scenario}`, { method: "POST" });
+          showToast(`Triggered: ${label} — Watch Observe → Think → Act → Verify!`);
+          fetchAll();
+        } finally {
+          setBusyAction("");
+        }
+      };
+
+      const runCveScan = async () => {
+        setBusyAction("cve");
+        try {
+          const res = await fetch("/api/security/scan", { method: "POST" }).then(r => r.json());
+          showToast(`CVE Scan complete (${res.scan_source}): ${res.findings_count} findings`);
+          fetchAll();
+        } finally {
+          setBusyAction("");
+        }
+      };
+
+      const runCrowdSecLookup = async () => {
+        if (!lookupIp.trim()) return;
+        setBusyAction("crowdsec");
+        try {
+          const res = await fetch("/api/security/crowdsec/lookup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ip: lookupIp.trim() }),
+          }).then(r => r.json());
+          setCrowdsecResult(res);
+          showToast(`CrowdSec CTI (${res.ip}): ${res.verdict} (score ${res.overall_score ?? 0}/5)`);
+          fetchAll();
+        } finally {
+          setBusyAction("");
+        }
+      };
+
+      const handleDecision = async (id, decision) => {
+        await fetch(`/api/incidents/${id}/${decision}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ operator: "sre-lead" }),
+        });
+        showToast(decision === "approve" ? "HITL Fix Approved — executing & verifying..." : "Action Rejected & logged");
+        fetchAll();
+      };
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+          {/* Header */}
+          <header className="glass rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className={`w-4 h-4 rounded-full pulse-ring ${latest.healthy ? "bg-emerald-400" : "bg-rose-500"}`} />
+              <div>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-xl font-bold tracking-tight text-white">PROJECT SENTINEL</h1>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                    Autonomous AIOps & AI Security
+                  </span>
+                  <span className={`text-xs px-2.5 py-0.5 rounded-full border ${sseConnected ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" : "bg-amber-500/15 text-amber-300 border-amber-500/30"}`}>
+                    {sseConnected ? "Realtime Stream Live" : "Connecting Stream..."}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1">
+                  Observe → Think → Act → Verify | AI: {status?.integrations?.gemini_ai?.mode || "loading"} | DB: {status?.integrations?.neon_postgres?.configured ? "Neon Postgres (neondb)" : (status?.integrations?.supabase?.mode || "sqlite")} | Snyk: <span className="text-violet-300 font-mono">{status?.integrations?.snyk_osv?.org_slug || "ce2303aravind-boop"}</span> | CrowdSec CTI: <span className={status?.integrations?.crowdsec_cti?.enabled ? "text-emerald-300" : "text-amber-300"}>{status?.integrations?.crowdsec_cti?.enabled ? "Live API Key" : "Unconfigured"}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className={`px-3.5 py-2 rounded-xl border text-xs font-semibold ${latest.healthy ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300" : "bg-rose-500/15 border-rose-500/40 text-rose-300"}`}>
+                Target Service: {latest.healthy ? "HEALTHY (200 OK)" : `FAULT / HTTP ${latest.status_code ?? 0}`} · {latest.version || "v2.4.0-stable"}
+              </div>
+              <button
+                onClick={runCveScan}
+                disabled={busyAction === "cve"}
+                className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white transition disabled:opacity-50"
+              >
+                {busyAction === "cve" ? "Scanning..." : "Run Snyk / OSV Scan"}
+              </button>
+            </div>
+          </header>
+
+          {toast && (
+            <div className="rounded-xl bg-cyan-500/15 border border-cyan-400/40 px-4 py-2.5 text-sm text-cyan-200">
+              {toast}
+            </div>
+          )}
+
+          {/* HITL Banner */}
+          {pendingApprovals.length > 0 && (
+            <section className="rounded-2xl border-2 border-amber-400/60 bg-amber-500/10 p-5 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-amber-300">
+                    Human-in-the-Loop Safety Gate ({pendingApprovals.length} High-Risk Action Pending)
+                  </h2>
+                  <p className="text-xs text-amber-100/80">
+                    High-risk actions (e.g., deployment rollback, scaling) pause automatically for operator approval.
+                  </p>
+                </div>
+              </div>
+              {pendingApprovals.map(inc => (
+                <div key={inc.id} className="glass rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-white">{inc.title}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">
+                        {inc.recommended_action}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300">{inc.root_cause}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => handleDecision(inc.id, "approve")}
+                      className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white"
+                    >
+                      Approve & Verify
+                    </button>
+                    <button
+                      onClick={() => handleDecision(inc.id, "reject")}
+                      className="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {/* Live Telemetry Cards */}
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="glass rounded-2xl p-4">
+              <div className="flex justify-between items-center text-xs text-slate-400 mb-1">
+                <span>CPU Utilization</span>
+                <span className="text-sky-300 font-mono font-bold text-base">{Number(latest.cpu_percent || 0).toFixed(1)}%</span>
+              </div>
+              <Sparkline data={metrics} valueKey="cpu_percent" maxVal={100} stroke="#38bdf8" alertThreshold={80} />
+            </div>
+
+            <div className="glass rounded-2xl p-4">
+              <div className="flex justify-between items-center text-xs text-slate-400 mb-1">
+                <span>Memory Pressure</span>
+                <span className="text-purple-300 font-mono font-bold text-base">
+                  {Number(latest.memory_mb || 0).toFixed(0)} MB ({Number(latest.memory_percent || 0).toFixed(0)}%)
+                </span>
+              </div>
+              <Sparkline data={metrics} valueKey="memory_percent" maxVal={100} stroke="#c084fc" alertThreshold={85} />
+            </div>
+
+            <div className="glass rounded-2xl p-4">
+              <div className="flex justify-between items-center text-xs text-slate-400 mb-1">
+                <span>Health Latency</span>
+                <span className="text-emerald-300 font-mono font-bold text-base">{Number(latest.latency_ms || 0).toFixed(0)} ms</span>
+              </div>
+              <Sparkline data={metrics} valueKey="latency_ms" maxVal={2500} stroke="#34d399" alertThreshold={1200} />
+            </div>
+
+            <div className="glass rounded-2xl p-4">
+              <div className="flex justify-between items-center text-xs text-slate-400 mb-1">
+                <span>ML Anomaly Score</span>
+                <span className={`font-mono font-bold text-base ${latest.is_anomaly ? "text-rose-400" : "text-amber-300"}`}>
+                  {Number(latest.anomaly_score || 0).toFixed(2)}
+                </span>
+              </div>
+              <Sparkline data={metrics} valueKey="anomaly_score" maxVal={1} stroke="#fb7185" alertThreshold={0.75} />
+            </div>
+          </section>
+
+          {/* Chaos & Attack Simulation Controls */}
+          <section className="glass rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 className="text-sm font-bold text-white uppercase tracking-wider">Live Fault & Attack Simulator (Judge Demo Controls)</h2>
+              <span className="text-xs text-slate-400">Triggers real faults on Target Microservice → Sentinel auto-detects, runs AI RCA & self-heals</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+              {[
+                ["cpu_spike", "CPU Spike (95%)", "bg-orange-600/80 hover:bg-orange-500"],
+                ["memory_leak", "Memory Leak", "bg-purple-600/80 hover:bg-purple-500"],
+                ["500_storm", "DB 500 Storm", "bg-rose-600/80 hover:bg-rose-500"],
+                ["crash", "Crash Process", "bg-red-700/80 hover:bg-red-600"],
+                ["wazuh_ssh_bruteforce", "Wazuh SSH Brute", "bg-cyan-700/80 hover:bg-cyan-600"],
+                ["wazuh_sqli", "Wazuh SQLi Probe", "bg-indigo-700/80 hover:bg-indigo-600"],
+                ["bad_deploy", "Bad Deploy (HITL)", "bg-amber-600/80 hover:bg-amber-500"],
+              ].map(([key, label, cls]) => (
+                <button
+                  key={key}
+                  disabled={!!busyAction}
+                  onClick={() => triggerScenario(key, label)}
+                  className={`${cls} text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition disabled:opacity-50`}
+                >
+                  {busyAction === key ? "Triggering..." : label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Main Grid: Incidents + Security & Audit */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Incidents & AI RCA Timeline */}
+            <div className="lg:col-span-2 glass rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider">Incidents, AI Root Cause Analysis & Self-Healing Timeline</h2>
+                <span className="text-xs text-slate-400">{incidents.length} recorded</span>
+              </div>
+
+              {incidents.length === 0 ? (
+                <div className="text-center py-12 text-slate-400 text-sm border border-dashed border-slate-700 rounded-xl">
+                  System nominal. Click any simulator button above to trigger a live fault or cyberattack.
+                </div>
+              ) : (
+                <div className="space-y-4 max-h-[620px] overflow-y-auto pr-1">
+                  {incidents.map(inc => (
+                    <div key={inc.id} className="rounded-xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`text-[11px] px-2 py-0.5 rounded-full border font-semibold ${SEV_COLORS[inc.severity] || SEV_COLORS.HIGH}`}>
+                            {inc.severity}
+                          </span>
+                          <span className={`text-[11px] px-2 py-0.5 rounded-full border font-semibold ${STATUS_COLORS[inc.status] || STATUS_COLORS.ANALYZING}`}>
+                            {inc.status}
+                          </span>
+                          <h3 className="text-sm font-bold text-white">{inc.title}</h3>
+                        </div>
+                        <span className="text-[11px] font-mono text-slate-400">{inc.id}</span>
+                      </div>
+
+                      <div className="rounded-lg bg-slate-950/70 border border-slate-800/80 p-3 space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] text-cyan-300 font-semibold">
+                          <span>AI Root Cause Analysis ({inc.ai_engine})</span>
+                          <span>Confidence: {Math.round((inc.confidence || 0.85) * 100)}%</span>
+                        </div>
+                        <p className="text-xs text-slate-200 leading-relaxed">{inc.root_cause}</p>
+                        <div className="text-[11px] text-slate-400 pt-1">
+                          Action: <span className="font-mono text-emerald-300">{inc.recommended_action}</span>
+                          {inc.resolution_notes && <span className="ml-2 text-slate-300">· {inc.resolution_notes}</span>}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        {(inc.timeline || []).map((ev, idx) => (
+                          <div key={idx} className="flex items-start gap-2 text-[11px]">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono shrink-0">{ev.stage}</span>
+                            <span className="text-slate-300">{ev.message}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right Column: Snyk/Wazuh Security + Audit + Logs */}
+            <div className="space-y-6">
+              <div className="glass rounded-2xl p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold text-white uppercase tracking-wider">CrowdSec CTI + Wazuh + Snyk</h2>
+                  <span className="text-xs text-slate-400">{findings.length} findings</span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={lookupIp}
+                    onChange={e => setLookupIp(e.target.value)}
+                    placeholder="Check IP in CrowdSec CTI..."
+                    className="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-white font-mono"
+                  />
+                  <button
+                    onClick={runCrowdSecLookup}
+                    disabled={busyAction === "crowdsec"}
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    {busyAction === "crowdsec" ? "..." : "CTI Lookup"}
+                  </button>
+                </div>
+                {crowdsecResult && (
+                  <div className="rounded-lg bg-slate-950/80 border border-amber-500/40 p-2.5 text-[11px] text-amber-200">
+                    <span className="font-bold">{crowdsecResult.verdict}</span> · {crowdsecResult.summary}
+                  </div>
+                )}
+                <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                  {findings.length === 0 ? (
+                    <p className="text-xs text-slate-400">No security findings yet.</p>
+                  ) : findings.map(f => (
+                    <div key={f.id} className="rounded-lg bg-slate-900/90 border border-slate-800 p-3 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300">
+                          {f.tool}
+                        </span>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded border ${SEV_COLORS[f.severity] || SEV_COLORS.MEDIUM}`}>
+                          {f.severity}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold text-white">{f.cve_or_rule_id} · {f.package_or_rule}</div>
+                      <div className="text-[11px] text-slate-300">{f.title}</div>
+                      <div className="text-[11px] text-emerald-300/90">{f.remediation}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="glass rounded-2xl p-5 space-y-3">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider">Safeguard Audit Trail</h2>
+                <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                  {auditLogs.map(a => (
+                    <div key={a.id} className="text-[11px] rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-2 flex justify-between gap-2">
+                      <div>
+                        <span className="font-mono text-cyan-300">{a.action}</span>
+                        <span className="text-slate-400"> by {a.actor}</span>
+                      </div>
+                      <span className="font-semibold text-emerald-300">{a.outcome}</span>
+                    </div>
+                  ))}
+                  {auditLogs.length === 0 && <p className="text-xs text-slate-400">No actions executed yet.</p>}
+                </div>
+              </div>
+
+              <div className="glass rounded-2xl p-5 space-y-3">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider">Target App Live Logs</h2>
+                <div className="rounded-lg bg-black/60 border border-slate-800 p-3 font-mono text-[10px] space-y-1 max-h-44 overflow-y-auto">
+                  {targetLogs.slice(-15).map((l, i) => (
+                    <div key={i} className={l.level === "CRITICAL" || l.level === "ERROR" ? "text-rose-300" : "text-slate-300"}>
+                      [{l.level}] ({l.component}) {l.message}
+                    </div>
+                  ))}
+                  {targetLogs.length === 0 && <div className="text-slate-500">Waiting for logs...</div>}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

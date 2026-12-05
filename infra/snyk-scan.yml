@@ -1,0 +1,28 @@
+name: Snyk Proactive Vulnerability Sync
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 */6 * * *"
+
+jobs:
+  snyk-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Run Snyk Open Source Scan (Free Tier - Org ce2303aravind-boop)
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          npm install -g snyk
+          snyk test --org=ce2303aravind-boop --file=target_app/requirements.txt --package-manager=pip --json > snyk-report.json || true
+          snyk monitor --org=ce2303aravind-boop --file=target_app/requirements.txt --package-manager=pip || true
+      - name: Push Snyk Findings to Project Sentinel
+        if: ${{ secrets.SENTINEL_WEBHOOK_URL != '' }}
+        run: |
+          curl -fsS -X POST "${{ secrets.SENTINEL_WEBHOOK_URL }}/webhooks/snyk" \
+            -H "Content-Type: application/json" \
+            -H "X-Sentinel-Secret: ${{ secrets.SENTINEL_WEBHOOK_SECRET }}" \
+            --data-binary @snyk-report.json
