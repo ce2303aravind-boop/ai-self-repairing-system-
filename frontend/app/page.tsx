@@ -92,20 +92,20 @@ interface CrowdSecResult {
 }
 
 const SEV_STYLE: Record<string, string> = {
-  CRITICAL: "bg-rose-500/15 text-rose-300 border-rose-500/40",
-  HIGH: "bg-amber-500/15 text-amber-300 border-amber-500/40",
-  MEDIUM: "bg-sky-500/15 text-sky-300 border-sky-500/40",
-  LOW: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+  CRITICAL: "bg-rose-400/15 text-rose-200 border-rose-400/30",
+  HIGH: "bg-amber-300/15 text-amber-200 border-amber-300/30",
+  MEDIUM: "bg-sky-400/15 text-sky-200 border-sky-400/30",
+  LOW: "bg-teal-400/15 text-teal-200 border-teal-400/30",
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  RESOLVED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
-  AWAITING_APPROVAL: "bg-amber-500/20 text-amber-300 border-amber-400/50",
-  REMEDIATING: "bg-sky-500/20 text-sky-300 border-sky-400/50",
-  VERIFYING: "bg-violet-500/20 text-violet-300 border-violet-400/50",
-  ANALYZING: "bg-violet-500/20 text-violet-300 border-violet-400/50",
-  ESCALATED: "bg-rose-500/20 text-rose-300 border-rose-400/50",
-  REJECTED: "bg-slate-500/20 text-slate-300 border-slate-500/40",
+  RESOLVED: "bg-teal-400/15 text-teal-200 border-teal-400/35",
+  AWAITING_APPROVAL: "bg-amber-300/15 text-amber-200 border-amber-300/40",
+  REMEDIATING: "bg-sky-400/15 text-sky-200 border-sky-400/35",
+  VERIFYING: "bg-indigo-400/15 text-indigo-200 border-indigo-400/35",
+  ANALYZING: "bg-indigo-400/15 text-indigo-200 border-indigo-400/35",
+  ESCALATED: "bg-rose-400/15 text-rose-200 border-rose-400/35",
+  REJECTED: "bg-slate-400/15 text-slate-300 border-slate-400/30",
 };
 
 export default function SentinelDashboardPage() {
@@ -230,7 +230,7 @@ export default function SentinelDashboardPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled: next }),
     });
-    showNotice(next ? "100% Full Autopilot ON (all fixes auto-heal)" : "Smart Auto ON (rollbacks ask approval)");
+    showNotice(next ? "100% Full Autopilot ON" : "Smart Auto ON");
   };
 
   const simulate = async (scenario: string, label: string) => {
@@ -306,44 +306,46 @@ export default function SentinelDashboardPage() {
   };
 
   const healthyNow = Boolean(latest?.healthy);
+  const cardCls = "rounded-2xl bg-[#141D2F]/90 backdrop-blur-md border border-slate-400/15 shadow-lg shadow-black/25";
+  const innerCls = "rounded-xl bg-[#0D1424]/85 border border-slate-400/10";
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100">
+    <div className="min-h-screen text-[#E6EDF7]">
       <main className="max-w-[1440px] mx-auto px-5 py-5 space-y-5">
-        {/* Clean Header */}
-        <header className="rounded-2xl bg-[#111827] border border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        {/* Soft Midnight Header */}
+        <header className={`${cardCls} px-6 py-4 flex flex-wrap items-center justify-between gap-4`}>
           <div className="flex items-center gap-3.5">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${healthyNow ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-rose-500/15 border-rose-500/40 text-rose-400"}`}>
-              <ShieldCheck className="w-5 h-5" />
+            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center border ${healthyNow ? "bg-teal-400/15 border-teal-400/35 text-teal-300" : "bg-rose-400/15 border-rose-400/35 text-rose-300"}`}>
+              <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-base font-bold tracking-wide text-white">PROJECT SENTINEL</h1>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
+                <h1 className="text-base font-bold tracking-wide text-slate-50">PROJECT SENTINEL</h1>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-400/15 text-indigo-200 border border-indigo-400/25 font-medium">
                   AI Self-Healing
                 </span>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-200 border border-teal-400/25 font-medium">
                   {streamLabel}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Observe → Think → Act → Verify · Neon DB + Gemini AI + CrowdSec + Snyk
+                Observe → Think → Act → Verify · Neon DB · Gemini AI · CrowdSec · Snyk
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <div className={`px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-2 ${healthyNow ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300" : "bg-rose-500/15 border-rose-500/40 text-rose-300"}`}>
-              <span className={`w-2 h-2 rounded-full ${healthyNow ? "bg-emerald-400" : "bg-rose-400 animate-pulse"}`} />
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-2 ${healthyNow ? "bg-teal-400/10 border-teal-400/35 text-teal-200" : "bg-rose-400/15 border-rose-400/35 text-rose-200"}`}>
+              <span className={`w-2 h-2 rounded-full ${healthyNow ? "bg-teal-300" : "bg-rose-400 animate-pulse"}`} />
               {healthyNow ? "HEALTHY 200" : `FAULT ${latest?.status_code ?? ""}`}
             </div>
 
             <button
               onClick={toggleAutopilot}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border text-xs font-semibold transition ${
                 autopilot
-                  ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
-                  : "bg-sky-500/15 border-sky-400/40 text-sky-300 hover:bg-sky-500/25"
+                  ? "bg-teal-400/20 border-teal-300/50 text-teal-200"
+                  : "bg-sky-400/15 border-sky-300/35 text-sky-200 hover:bg-sky-400/25"
               }`}
             >
               <Bot className="w-3.5 h-3.5" />
@@ -353,14 +355,14 @@ export default function SentinelDashboardPage() {
             <button
               onClick={runCveScan}
               disabled={busyKey === "cve"}
-              className="px-3.5 py-1.5 rounded-full bg-violet-500 hover:bg-violet-400 text-white text-xs font-semibold transition disabled:opacity-50"
+              className="px-4 py-1.5 rounded-full bg-indigo-500/85 hover:bg-indigo-400 text-white text-xs font-semibold transition shadow-sm disabled:opacity-50"
             >
               {busyKey === "cve" ? "Scanning..." : "CVE Scan"}
             </button>
 
             <button
               onClick={() => loadSnapshot()}
-              className="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
+              className="p-2 rounded-full bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 border border-slate-400/15 transition"
               title="Refresh"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -369,38 +371,38 @@ export default function SentinelDashboardPage() {
         </header>
 
         {notice && (
-          <div className="rounded-xl bg-sky-500/15 border border-sky-400/40 px-4 py-2 text-xs text-sky-200">
+          <div className="rounded-xl bg-sky-400/15 border border-sky-400/30 px-4 py-2.5 text-xs text-sky-100">
             {notice}
           </div>
         )}
 
         {/* Main Split: LEFT = 4 Ordered Graphs | RIGHT = Controls, AI RCA, Security & Logs */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT SIDE — 4 Graphs Stacked in Order */}
-          <aside className="lg:col-span-4 space-y-3.5">
+          {/* LEFT SIDE — 4 Ordered Graphs */}
+          <aside className="lg:col-span-4 space-y-4">
             <div className="flex items-center justify-between px-1">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">Live Metrics</h2>
-              <span className="text-[11px] text-slate-400">{latest?.version || "v2.4.0-stable"}</span>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">Live Metrics</h2>
+              <span className="text-[11px] text-slate-400 font-mono">{latest?.version || "v2.4.0-stable"}</span>
             </div>
 
             {/* 1. CPU */}
-            <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-sky-400 p-4">
+            <div className={`${cardCls} p-4 border-l-4 border-l-sky-400/80`}>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <Cpu className="w-4 h-4 text-sky-400" /> 1. CPU Load
+                  <Cpu className="w-4 h-4 text-sky-300" /> 1. CPU Load
                 </span>
-                <span className="text-sm font-mono font-bold text-sky-300">
+                <span className="text-sm font-mono font-bold text-sky-200">
                   {Number(latest?.cpu_percent ?? 0).toFixed(1)}%
                 </span>
               </div>
               <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={metrics}>
-                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="#25324C" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="ts" hide />
                     <YAxis domain={[0, 100]} stroke="#64748B" fontSize={10} width={28} />
-                    <Tooltip contentStyle={{ background: "#090D16", borderColor: "#334155", fontSize: 11 }} />
-                    <ReferenceLine y={80} stroke="#F43F5E" strokeDasharray="4 4" />
+                    <Tooltip contentStyle={{ background: "#0D1424", borderColor: "#334155", fontSize: 11, borderRadius: 10 }} />
+                    <ReferenceLine y={80} stroke="#FB7185" strokeDasharray="4 4" />
                     <Area type="monotone" dataKey="cpu_percent" stroke="#38BDF8" fill="#38BDF8" fillOpacity={0.18} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -408,88 +410,87 @@ export default function SentinelDashboardPage() {
             </div>
 
             {/* 2. Memory */}
-            <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-violet-400 p-4">
+            <div className={`${cardCls} p-4 border-l-4 border-l-indigo-400/80`}>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <HardDrive className="w-4 h-4 text-violet-400" /> 2. Memory
+                  <HardDrive className="w-4 h-4 text-indigo-300" /> 2. Memory
                 </span>
-                <span className="text-sm font-mono font-bold text-violet-300">
+                <span className="text-sm font-mono font-bold text-indigo-200">
                   {Number(latest?.memory_mb ?? 0).toFixed(0)} MB ({Number(latest?.memory_percent ?? 0).toFixed(0)}%)
                 </span>
               </div>
               <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={metrics}>
-                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="#25324C" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="ts" hide />
                     <YAxis domain={[0, 100]} stroke="#64748B" fontSize={10} width={28} />
-                    <Tooltip contentStyle={{ background: "#090D16", borderColor: "#334155", fontSize: 11 }} />
-                    <ReferenceLine y={85} stroke="#F43F5E" strokeDasharray="4 4" />
-                    <Area type="monotone" dataKey="memory_percent" stroke="#A78BFA" fill="#A78BFA" fillOpacity={0.18} strokeWidth={2} />
+                    <Tooltip contentStyle={{ background: "#0D1424", borderColor: "#334155", fontSize: 11, borderRadius: 10 }} />
+                    <ReferenceLine y={85} stroke="#FB7185" strokeDasharray="4 4" />
+                    <Area type="monotone" dataKey="memory_percent" stroke="#818CF8" fill="#818CF8" fillOpacity={0.18} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             {/* 3. Latency */}
-            <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-emerald-400 p-4">
+            <div className={`${cardCls} p-4 border-l-4 border-l-teal-400/80`}>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <Activity className="w-4 h-4 text-emerald-400" /> 3. Latency
+                  <Activity className="w-4 h-4 text-teal-300" /> 3. Latency
                 </span>
-                <span className="text-sm font-mono font-bold text-emerald-300">
+                <span className="text-sm font-mono font-bold text-teal-200">
                   {Number(latest?.latency_ms ?? 0).toFixed(0)} ms
                 </span>
               </div>
               <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={metrics}>
-                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="#25324C" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="ts" hide />
                     <YAxis stroke="#64748B" fontSize={10} width={34} />
-                    <Tooltip contentStyle={{ background: "#090D16", borderColor: "#334155", fontSize: 11 }} />
-                    <ReferenceLine y={1200} stroke="#F43F5E" strokeDasharray="4 4" />
-                    <Area type="monotone" dataKey="latency_ms" stroke="#10B981" fill="#10B981" fillOpacity={0.18} strokeWidth={2} />
+                    <Tooltip contentStyle={{ background: "#0D1424", borderColor: "#334155", fontSize: 11, borderRadius: 10 }} />
+                    <ReferenceLine y={1200} stroke="#FB7185" strokeDasharray="4 4" />
+                    <Area type="monotone" dataKey="latency_ms" stroke="#2DD4BF" fill="#2DD4BF" fillOpacity={0.18} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             {/* 4. ML Anomaly */}
-            <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-rose-400 p-4">
+            <div className={`${cardCls} p-4 border-l-4 border-l-rose-400/80`}>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <ShieldAlert className="w-4 h-4 text-rose-400" /> 4. ML Anomaly
+                  <ShieldAlert className="w-4 h-4 text-rose-300" /> 4. ML Anomaly
                 </span>
-                <span className={`text-sm font-mono font-bold ${latest?.is_anomaly ? "text-rose-400" : "text-amber-300"}`}>
+                <span className={`text-sm font-mono font-bold ${latest?.is_anomaly ? "text-rose-300" : "text-amber-200"}`}>
                   {Number(latest?.anomaly_score ?? 0).toFixed(2)}
                 </span>
               </div>
               <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={metrics}>
-                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="#25324C" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="ts" hide />
                     <YAxis domain={[0, 1]} stroke="#64748B" fontSize={10} width={28} />
-                    <Tooltip contentStyle={{ background: "#090D16", borderColor: "#334155", fontSize: 11 }} />
-                    <ReferenceLine y={0.75} stroke="#F43F5E" strokeDasharray="4 4" />
-                    <Area type="monotone" dataKey="anomaly_score" stroke="#F43F5E" fill="#F43F5E" fillOpacity={0.18} strokeWidth={2} />
+                    <Tooltip contentStyle={{ background: "#0D1424", borderColor: "#334155", fontSize: 11, borderRadius: 10 }} />
+                    <ReferenceLine y={0.75} stroke="#FB7185" strokeDasharray="4 4" />
+                    <Area type="monotone" dataKey="anomaly_score" stroke="#FB7185" fill="#FB7185" fillOpacity={0.18} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
           </aside>
 
-          {/* RIGHT SIDE — Triggers, AI Diagnosis, Security & Sub-App Logs */}
+          {/* RIGHT SIDE */}
           <div className="lg:col-span-8 space-y-5">
-            {/* HITL Gate (Only shows when paused for human approval) */}
             {pending.length > 0 && (
-              <section className="rounded-2xl border border-amber-400/60 bg-amber-500/10 p-4 space-y-3">
-                <div className="flex items-center gap-2 text-amber-300 font-semibold text-xs uppercase tracking-wider">
+              <section className="rounded-2xl border border-amber-300/45 bg-amber-400/10 p-4 space-y-3 backdrop-blur-md">
+                <div className="flex items-center gap-2 text-amber-200 font-semibold text-xs uppercase tracking-wider">
                   <AlertTriangle className="w-4 h-4" /> Approval Needed ({pending.length})
                 </div>
                 {pending.map((inc) => (
-                  <div key={inc.id} className="rounded-xl bg-[#111827] border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div key={inc.id} className={`${cardCls} p-3.5 flex flex-wrap items-center justify-between gap-3`}>
                     <div>
                       <div className="text-sm font-semibold text-white">{inc.title}</div>
                       <div className="text-xs text-slate-300 mt-0.5">{inc.root_cause}</div>
@@ -498,14 +499,14 @@ export default function SentinelDashboardPage() {
                       <button
                         onClick={() => decide(inc.id, "approve")}
                         disabled={busyKey === inc.id}
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-bold transition"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                       </button>
                       <button
                         onClick={() => decide(inc.id, "reject")}
                         disabled={busyKey === inc.id}
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-slate-700/80 hover:bg-slate-600 text-slate-200 text-xs font-semibold transition"
                       >
                         <XCircle className="w-3.5 h-3.5" /> Reject
                       </button>
@@ -516,26 +517,26 @@ export default function SentinelDashboardPage() {
             )}
 
             {/* Demo Triggers */}
-            <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+            <section className={`${cardCls} p-5 space-y-3`}>
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-white">Demo Triggers</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">Demo Triggers</h2>
                 <span className="text-[11px] text-slate-400">Auto-detect → AI Fix → Verify</span>
               </div>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-3">
                 {[
-                  ["cpu_spike", "CPU Spike", "bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border-amber-500/40"],
-                  ["memory_leak", "Mem Leak", "bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 border-violet-500/40"],
-                  ["500_storm", "500 Storm", "bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border-rose-500/40"],
-                  ["crash", "Crash App", "bg-red-500/20 hover:bg-red-500/35 text-red-300 border-red-500/50"],
-                  ["wazuh_ssh_bruteforce", "SSH Attack", "bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 border-cyan-500/40"],
-                  ["wazuh_sqli", "SQLi Attack", "bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border-sky-500/40"],
-                  ["bad_deploy", "Bad Deploy", "bg-yellow-500/15 hover:bg-yellow-500/30 text-yellow-300 border-yellow-500/40"],
+                  ["cpu_spike", "CPU Spike", "bg-amber-300/10 hover:bg-amber-300/20 text-amber-200 border-amber-300/30"],
+                  ["memory_leak", "Mem Leak", "bg-indigo-400/15 hover:bg-indigo-400/25 text-indigo-200 border-indigo-400/30"],
+                  ["500_storm", "500 Storm", "bg-rose-400/15 hover:bg-rose-400/25 text-rose-200 border-rose-400/30"],
+                  ["crash", "Crash App", "bg-red-400/15 hover:bg-red-400/25 text-red-200 border-red-400/35"],
+                  ["wazuh_ssh_bruteforce", "SSH Attack", "bg-teal-400/15 hover:bg-teal-400/25 text-teal-200 border-teal-400/30"],
+                  ["wazuh_sqli", "SQLi Attack", "bg-sky-400/15 hover:bg-sky-400/25 text-sky-200 border-sky-400/30"],
+                  ["bad_deploy", "Bad Deploy", "bg-orange-300/15 hover:bg-orange-300/25 text-orange-200 border-orange-300/30"],
                 ].map(([key, label, cls]) => (
                   <button
                     key={key}
                     disabled={!!busyKey}
                     onClick={() => simulate(key, label)}
-                    className={`${cls} border rounded-full px-4 py-1.5 text-xs font-semibold transition disabled:opacity-50`}
+                    className={`${cls} border rounded-full px-4 py-2 text-xs font-semibold transition hover:-translate-y-0.5 disabled:opacity-50`}
                   >
                     {busyKey === key ? "Running..." : label}
                   </button>
@@ -544,26 +545,26 @@ export default function SentinelDashboardPage() {
             </section>
 
             {/* AI Diagnosis & Recovery */}
-            <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+            <section className={`${cardCls} p-5 space-y-3`}>
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-white">AI Diagnosis &amp; Recovery</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">AI Diagnosis &amp; Recovery</h2>
                 <span className="text-[11px] text-slate-400">{incidents.length} total</span>
               </div>
 
               {incidents.length === 0 ? (
-                <div className="text-center py-8 text-slate-400 text-xs border border-dashed border-slate-700 rounded-xl">
+                <div className="text-center py-9 text-slate-400 text-xs border border-dashed border-slate-600/50 rounded-xl bg-[#0D1424]/40">
                   All systems healthy. Click any trigger above to test self-healing.
                 </div>
               ) : (
-                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1.5">
                   {incidents.map((inc) => (
-                    <div key={inc.id} className="rounded-xl bg-[#090D16] border border-slate-800 p-3.5 space-y-2.5">
+                    <div key={inc.id} className={`${innerCls} p-4 space-y-2.5`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${SEV_STYLE[inc.severity] || SEV_STYLE.HIGH}`}>
+                          <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-semibold ${SEV_STYLE[inc.severity] || SEV_STYLE.HIGH}`}>
                             {inc.severity}
                           </span>
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${STATUS_STYLE[inc.status] || STATUS_STYLE.ANALYZING}`}>
+                          <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-semibold ${STATUS_STYLE[inc.status] || STATUS_STYLE.ANALYZING}`}>
                             {inc.status}
                           </span>
                           <span className="text-xs font-semibold text-white">{inc.title}</span>
@@ -571,21 +572,21 @@ export default function SentinelDashboardPage() {
                         <span className="text-[10px] font-mono text-slate-500">{inc.id}</span>
                       </div>
 
-                      <div className="rounded-lg bg-[#111827] border border-slate-800/80 p-3 space-y-1">
+                      <div className="rounded-xl bg-[#131C30]/70 border border-slate-400/10 p-3 space-y-1">
                         <div className="flex justify-between text-[11px] text-sky-300 font-medium">
                           <span>{inc.ai_engine}</span>
                           <span>{Math.round((inc.confidence || 0.85) * 100)}%</span>
                         </div>
                         <p className="text-xs text-slate-200 leading-relaxed">{inc.root_cause}</p>
                         <div className="text-[11px] text-slate-400">
-                          Fix: <span className="font-mono text-emerald-300">{inc.recommended_action}</span>
+                          Fix: <span className="font-mono text-teal-300">{inc.recommended_action}</span>
                           {inc.resolution_notes ? <span className="ml-2 text-slate-300">· {inc.resolution_notes}</span> : null}
                         </div>
                       </div>
 
                       <div className="flex flex-wrap gap-1.5">
                         {(inc.timeline || []).map((ev, idx) => (
-                          <span key={idx} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300" title={ev.message}>
+                          <span key={idx} className="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-400/10 text-slate-300" title={ev.message}>
                             <strong className="text-sky-300 font-mono">{ev.stage}</strong>
                           </span>
                         ))}
@@ -596,40 +597,39 @@ export default function SentinelDashboardPage() {
               )}
             </section>
 
-            {/* Bottom Row: Security Intel + Sub-App Details & Logs */}
+            {/* Bottom Row: Security Intel + Sub-App Logs */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Security Intel */}
-              <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+              <section className={`${cardCls} p-5 space-y-3`}>
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-white">Security Intel</h2>
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">Security Intel</h2>
                   <span className="text-[11px] text-slate-400">{findings.length} alerts</span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2.5">
                   <input
                     value={lookupIp}
                     onChange={(e) => setLookupIp(e.target.value)}
                     placeholder="Check IP..."
-                    className="flex-1 rounded-full bg-[#090D16] border border-slate-700 px-3.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-sky-400"
+                    className="flex-1 rounded-full bg-[#0D1424] border border-slate-400/20 px-4 py-2 text-xs text-white font-mono focus:outline-none focus:border-sky-400"
                   />
                   <button
                     onClick={runCrowdSecLookup}
                     disabled={busyKey === "crowdsec"}
-                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-teal-400/20 hover:bg-teal-400/30 border border-teal-400/40 text-teal-200 text-xs font-semibold transition"
                   >
-                    <Search className="w-3 h-3" /> Check IP
+                    <Search className="w-3.5 h-3.5" /> Check IP
                   </button>
                 </div>
                 {crowdsecRes && (
-                  <div className="rounded-lg bg-[#090D16] border border-amber-400/40 p-2 text-[11px] text-amber-200">
+                  <div className="rounded-xl bg-[#0D1424] border border-teal-400/30 p-2.5 text-[11px] text-teal-200">
                     <strong>{crowdsecRes.verdict}</strong> · {crowdsecRes.summary}
                   </div>
                 )}
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1.5">
                   {findings.map((f) => (
-                    <div key={f.id} className="rounded-xl bg-[#090D16] border border-slate-800 p-2.5 space-y-0.5">
+                    <div key={f.id} className={`${innerCls} p-3 space-y-0.5`}>
                       <div className="flex justify-between text-[10px]">
-                        <span className="text-violet-300 font-semibold uppercase">{f.tool}</span>
-                        <span className="text-amber-300 font-semibold">{f.severity}</span>
+                        <span className="text-indigo-300 font-semibold uppercase">{f.tool}</span>
+                        <span className="text-amber-200 font-semibold">{f.severity}</span>
                       </div>
                       <div className="text-xs font-semibold text-white">{f.cve_or_rule_id}</div>
                       <div className="text-[11px] text-slate-400 truncate">{f.title}</div>
@@ -638,17 +638,16 @@ export default function SentinelDashboardPage() {
                 </div>
               </section>
 
-              {/* Sub-App Logs & Audit */}
-              <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+              <section className={`${cardCls} p-5 space-y-3`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Server className="w-4 h-4 text-sky-400" />
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-white">App Logs &amp; Audit</h2>
+                    <Server className="w-4 h-4 text-sky-300" />
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">App Logs &amp; Audit</h2>
                   </div>
                   <button
                     onClick={pingApp}
                     disabled={busyKey === "ping"}
-                    className="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-300 font-medium border border-slate-700"
+                    className="px-3.5 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 text-[11px] text-sky-200 font-medium border border-slate-400/20 transition"
                   >
                     {busyKey === "ping" ? "..." : "Ping App"}
                   </button>
@@ -657,13 +656,13 @@ export default function SentinelDashboardPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setSubTab("logs")}
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${subTab === "logs" ? "bg-sky-500/20 text-sky-300" : "text-slate-400"}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition ${subTab === "logs" ? "bg-sky-400/20 text-sky-200 border border-sky-400/30" : "text-slate-400 hover:text-slate-200"}`}
                   >
                     <Terminal className="w-3 h-3" /> Logs ({targetLogs.length})
                   </button>
                   <button
                     onClick={() => setSubTab("audit")}
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${subTab === "audit" ? "bg-sky-500/20 text-sky-300" : "text-slate-400"}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition ${subTab === "audit" ? "bg-sky-400/20 text-sky-200 border border-sky-400/30" : "text-slate-400 hover:text-slate-200"}`}
                   >
                     <Database className="w-3 h-3" /> Audit ({auditLogs.length})
                   </button>
@@ -671,7 +670,7 @@ export default function SentinelDashboardPage() {
                 </div>
 
                 {subTab === "logs" ? (
-                  <div className="rounded-xl bg-[#090D16] border border-slate-800 p-2.5 font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto">
+                  <div className={`${innerCls} p-3 font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto`}>
                     {targetLogs.length === 0 ? (
                       <div className="text-slate-500">Waiting for app logs...</div>
                     ) : (
@@ -685,9 +684,9 @@ export default function SentinelDashboardPage() {
                 ) : (
                   <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                     {auditLogs.map((a) => (
-                      <div key={a.id} className="rounded-lg bg-[#090D16] border border-slate-800 px-3 py-1.5 text-[11px] flex justify-between gap-2">
+                      <div key={a.id} className={`${innerCls} px-3 py-2 text-[11px] flex justify-between gap-2`}>
                         <span className="font-mono text-sky-300 truncate">{a.action}</span>
-                        <span className="text-emerald-300 font-semibold">{a.outcome}</span>
+                        <span className="text-teal-300 font-semibold">{a.outcome}</span>
                       </div>
                     ))}
                   </div>

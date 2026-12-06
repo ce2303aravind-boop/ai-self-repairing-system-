@@ -9,7 +9,25 @@
   <script src="/vendor/react-dom.production.min.js"></script>
   <script src="/vendor/babel.min.js"></script>
   <style>
-    body { background: #090D16; color: #F1F5F9; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at 15% 10%, #17233b 0%, #0d1424 45%, #090e1a 100%);
+      color: #e6edf7;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+    .soft-card {
+      background: rgba(20, 29, 47, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .soft-inner {
+      background: rgba(13, 20, 36, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -34,14 +52,14 @@
 
       return (
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-24 overflow-visible">
-          <line x1="0" x2={width} y1={height * 0.33} y2={height * 0.33} stroke="#1E293B" strokeDasharray="3 3" />
-          <line x1="0" x2={width} y1={height * 0.66} y2={height * 0.66} stroke="#1E293B" strokeDasharray="3 3" />
+          <line x1="0" x2={width} y1={height * 0.33} y2={height * 0.33} stroke="#25324C" strokeDasharray="3 3" />
+          <line x1="0" x2={width} y1={height * 0.66} y2={height * 0.66} stroke="#25324C" strokeDasharray="3 3" />
           {alertThreshold != null && (
             <line
               x1="0" x2={width}
               y1={height - (Math.min(maxVal, alertThreshold) / maxVal) * (height - 14) - 7}
               y2={height - (Math.min(maxVal, alertThreshold) / maxVal) * (height - 14) - 7}
-              stroke="#F43F5E" strokeDasharray="4 4" strokeOpacity="0.55"
+              stroke="#FB7185" strokeDasharray="4 4" strokeOpacity="0.6"
             />
           )}
           {points && <polyline fill="none" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={points} />}
@@ -50,20 +68,20 @@
     }
 
     const STATUS_COLORS = {
-      RESOLVED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
-      AWAITING_APPROVAL: "bg-amber-500/20 text-amber-300 border-amber-400/50",
-      REMEDIATING: "bg-sky-500/20 text-sky-300 border-sky-400/50",
-      VERIFYING: "bg-violet-500/20 text-violet-300 border-violet-400/50",
-      ANALYZING: "bg-violet-500/20 text-violet-300 border-violet-400/50",
-      ESCALATED: "bg-rose-500/20 text-rose-300 border-rose-400/50",
-      REJECTED: "bg-slate-500/20 text-slate-300 border-slate-500/40",
+      RESOLVED: "bg-teal-400/15 text-teal-200 border-teal-400/35",
+      AWAITING_APPROVAL: "bg-amber-300/15 text-amber-200 border-amber-300/40",
+      REMEDIATING: "bg-sky-400/15 text-sky-200 border-sky-400/35",
+      VERIFYING: "bg-indigo-400/15 text-indigo-200 border-indigo-400/35",
+      ANALYZING: "bg-indigo-400/15 text-indigo-200 border-indigo-400/35",
+      ESCALATED: "bg-rose-400/15 text-rose-200 border-rose-400/35",
+      REJECTED: "bg-slate-400/15 text-slate-300 border-slate-400/30",
     };
 
     const SEV_COLORS = {
-      CRITICAL: "bg-rose-500/15 text-rose-300 border-rose-500/40",
-      HIGH: "bg-amber-500/15 text-amber-300 border-amber-500/40",
-      MEDIUM: "bg-sky-500/15 text-sky-300 border-sky-500/40",
-      LOW: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+      CRITICAL: "bg-rose-400/15 text-rose-200 border-rose-400/30",
+      HIGH: "bg-amber-300/15 text-amber-200 border-amber-300/30",
+      MEDIUM: "bg-sky-400/15 text-sky-200 border-sky-400/30",
+      LOW: "bg-teal-400/15 text-teal-200 border-teal-400/30",
     };
 
     function App() {
@@ -215,38 +233,37 @@
 
       return (
         <div className="max-w-[1440px] mx-auto px-5 py-5 space-y-5">
-          {/* Header */}
-          <header className="rounded-2xl bg-[#111827] border border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+          <header className="soft-card rounded-2xl px-6 py-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${latest.healthy ? "bg-emerald-500/15 border-emerald-500/40" : "bg-rose-500/15 border-rose-500/40"}`}>
-                <span className={`w-3 h-3 rounded-full ${latest.healthy ? "bg-emerald-400" : "bg-rose-400 animate-pulse"}`} />
+              <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border ${latest.healthy ? "bg-teal-400/15 border-teal-400/35" : "bg-rose-400/15 border-rose-400/35"}`}>
+                <span className={`w-3 h-3 rounded-full ${latest.healthy ? "bg-teal-300" : "bg-rose-400 animate-pulse"}`} />
               </div>
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h1 className="text-base font-bold tracking-wide text-white">PROJECT SENTINEL</h1>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">AI Self-Healing</span>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
+                  <h1 className="text-base font-bold tracking-wide text-slate-50">PROJECT SENTINEL</h1>
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-400/15 text-indigo-200 border border-indigo-400/25 font-medium">AI Self-Healing</span>
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-200 border border-teal-400/25 font-medium">
                     {sseConnected ? "Live SSE" : "Syncing"}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-0.5">Observe → Think → Act → Verify · Neon DB + Gemini AI + CrowdSec + Snyk</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Observe → Think → Act → Verify · Neon DB · Gemini AI · CrowdSec · Snyk</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <div className={`px-3 py-1.5 rounded-full border text-xs font-semibold ${latest.healthy ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300" : "bg-rose-500/15 border-rose-500/40 text-rose-300"}`}>
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold ${latest.healthy ? "bg-teal-400/10 border-teal-400/35 text-teal-200" : "bg-rose-400/15 border-rose-400/35 text-rose-200"}`}>
                 {latest.healthy ? "HEALTHY 200" : `FAULT ${latest.status_code ?? 0}`}
               </div>
               <button
                 onClick={toggleAutopilot}
-                className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold transition ${autopilot ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300" : "bg-sky-500/15 border-sky-400/40 text-sky-300"}`}
+                className={`px-4 py-1.5 rounded-full border text-xs font-semibold transition ${autopilot ? "bg-teal-400/20 border-teal-300/50 text-teal-200" : "bg-sky-400/15 border-sky-300/35 text-sky-200"}`}
               >
                 {autopilot ? "Autopilot: 100%" : "Auto: Smart"}
               </button>
               <button
                 onClick={runCveScan}
                 disabled={busyAction === "cve"}
-                className="px-3.5 py-1.5 rounded-full bg-violet-500 hover:bg-violet-400 text-white text-xs font-semibold transition disabled:opacity-50"
+                className="px-4 py-1.5 rounded-full bg-indigo-500/85 hover:bg-indigo-400 text-white text-xs font-semibold transition disabled:opacity-50"
               >
                 {busyAction === "cve" ? "Scanning..." : "CVE Scan"}
               </button>
@@ -254,89 +271,88 @@
           </header>
 
           {toast && (
-            <div className="rounded-xl bg-sky-500/15 border border-sky-400/40 px-4 py-2 text-xs text-sky-200">{toast}</div>
+            <div className="rounded-xl bg-sky-400/15 border border-sky-400/30 px-4 py-2.5 text-xs text-sky-100">{toast}</div>
           )}
 
-          {/* Main Split: LEFT = 4 Ordered Graphs | RIGHT = Controls, AI Diagnosis, Security & Logs */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <aside className="lg:col-span-4 space-y-3.5">
+            <aside className="lg:col-span-4 space-y-4">
               <div className="flex items-center justify-between px-1">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">Live Metrics</h2>
-                <span className="text-[11px] text-slate-400">{latest.version || "v2.4.0-stable"}</span>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">Live Metrics</h2>
+                <span className="text-[11px] text-slate-400 font-mono">{latest.version || "v2.4.0-stable"}</span>
               </div>
 
-              <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-sky-400 p-4">
+              <div className="soft-card rounded-2xl p-4 border-l-4 border-l-sky-400/80">
                 <div className="flex justify-between items-center text-xs text-slate-300 mb-1">
                   <span>1. CPU Load</span>
-                  <span className="text-sky-300 font-mono font-bold text-sm">{Number(latest.cpu_percent || 0).toFixed(1)}%</span>
+                  <span className="text-sky-200 font-mono font-bold text-sm">{Number(latest.cpu_percent || 0).toFixed(1)}%</span>
                 </div>
                 <Sparkline data={metrics} valueKey="cpu_percent" maxVal={100} stroke="#38BDF8" alertThreshold={80} />
               </div>
 
-              <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-violet-400 p-4">
+              <div className="soft-card rounded-2xl p-4 border-l-4 border-l-indigo-400/80">
                 <div className="flex justify-between items-center text-xs text-slate-300 mb-1">
                   <span>2. Memory</span>
-                  <span className="text-violet-300 font-mono font-bold text-sm">{Number(latest.memory_mb || 0).toFixed(0)} MB ({Number(latest.memory_percent || 0).toFixed(0)}%)</span>
+                  <span className="text-indigo-200 font-mono font-bold text-sm">{Number(latest.memory_mb || 0).toFixed(0)} MB ({Number(latest.memory_percent || 0).toFixed(0)}%)</span>
                 </div>
-                <Sparkline data={metrics} valueKey="memory_percent" maxVal={100} stroke="#A78BFA" alertThreshold={85} />
+                <Sparkline data={metrics} valueKey="memory_percent" maxVal={100} stroke="#818CF8" alertThreshold={85} />
               </div>
 
-              <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-emerald-400 p-4">
+              <div className="soft-card rounded-2xl p-4 border-l-4 border-l-teal-400/80">
                 <div className="flex justify-between items-center text-xs text-slate-300 mb-1">
                   <span>3. Latency</span>
-                  <span className="text-emerald-300 font-mono font-bold text-sm">{Number(latest.latency_ms || 0).toFixed(0)} ms</span>
+                  <span className="text-teal-200 font-mono font-bold text-sm">{Number(latest.latency_ms || 0).toFixed(0)} ms</span>
                 </div>
-                <Sparkline data={metrics} valueKey="latency_ms" maxVal={2500} stroke="#10B981" alertThreshold={1200} />
+                <Sparkline data={metrics} valueKey="latency_ms" maxVal={2500} stroke="#2DD4BF" alertThreshold={1200} />
               </div>
 
-              <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-rose-400 p-4">
+              <div className="soft-card rounded-2xl p-4 border-l-4 border-l-rose-400/80">
                 <div className="flex justify-between items-center text-xs text-slate-300 mb-1">
                   <span>4. ML Anomaly</span>
-                  <span className={`font-mono font-bold text-sm ${latest.is_anomaly ? "text-rose-400" : "text-amber-300"}`}>{Number(latest.anomaly_score || 0).toFixed(2)}</span>
+                  <span className={`font-mono font-bold text-sm ${latest.is_anomaly ? "text-rose-300" : "text-amber-200"}`}>{Number(latest.anomaly_score || 0).toFixed(2)}</span>
                 </div>
-                <Sparkline data={metrics} valueKey="anomaly_score" maxVal={1} stroke="#F43F5E" alertThreshold={0.75} />
+                <Sparkline data={metrics} valueKey="anomaly_score" maxVal={1} stroke="#FB7185" alertThreshold={0.75} />
               </div>
             </aside>
 
             <div className="lg:col-span-8 space-y-5">
               {pendingApprovals.length > 0 && (
-                <section className="rounded-2xl border border-amber-400/60 bg-amber-500/10 p-4 space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-amber-300">Approval Needed ({pendingApprovals.length})</div>
+                <section className="rounded-2xl border border-amber-300/45 bg-amber-400/10 p-4 space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-amber-200">Approval Needed ({pendingApprovals.length})</div>
                   {pendingApprovals.map(inc => (
-                    <div key={inc.id} className="rounded-xl bg-[#111827] border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div key={inc.id} className="soft-card rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="text-sm font-semibold text-white">{inc.title}</div>
                         <div className="text-xs text-slate-300 mt-0.5">{inc.root_cause}</div>
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <button onClick={() => handleDecision(inc.id, "approve")} className="px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Approve</button>
-                        <button onClick={() => handleDecision(inc.id, "reject")} className="px-4 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Reject</button>
+                        <button onClick={() => handleDecision(inc.id, "approve")} className="px-4 py-1.5 rounded-full bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-bold">Approve</button>
+                        <button onClick={() => handleDecision(inc.id, "reject")} className="px-4 py-1.5 rounded-full bg-slate-700/80 hover:bg-slate-600 text-slate-200 text-xs font-semibold">Reject</button>
                       </div>
                     </div>
                   ))}
                 </section>
               )}
 
-              <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+              <section className="soft-card rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-white">Demo Triggers</h2>
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">Demo Triggers</h2>
                   <span className="text-[11px] text-slate-400">Auto-detect → AI Fix → Verify</span>
                 </div>
-                <div className="flex flex-wrap gap-2.5">
+                <div className="flex flex-wrap gap-3">
                   {[
-                    ["cpu_spike", "CPU Spike", "bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border-amber-500/40"],
-                    ["memory_leak", "Mem Leak", "bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 border-violet-500/40"],
-                    ["500_storm", "500 Storm", "bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border-rose-500/40"],
-                    ["crash", "Crash App", "bg-red-500/20 hover:bg-red-500/35 text-red-300 border-red-500/50"],
-                    ["wazuh_ssh_bruteforce", "SSH Attack", "bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 border-cyan-500/40"],
-                    ["wazuh_sqli", "SQLi Attack", "bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border-sky-500/40"],
-                    ["bad_deploy", "Bad Deploy", "bg-yellow-500/15 hover:bg-yellow-500/30 text-yellow-300 border-yellow-500/40"],
+                    ["cpu_spike", "CPU Spike", "bg-amber-300/10 hover:bg-amber-300/20 text-amber-200 border-amber-300/30"],
+                    ["memory_leak", "Mem Leak", "bg-indigo-400/15 hover:bg-indigo-400/25 text-indigo-200 border-indigo-400/30"],
+                    ["500_storm", "500 Storm", "bg-rose-400/15 hover:bg-rose-400/25 text-rose-200 border-rose-400/30"],
+                    ["crash", "Crash App", "bg-red-400/15 hover:bg-red-400/25 text-red-200 border-red-400/35"],
+                    ["wazuh_ssh_bruteforce", "SSH Attack", "bg-teal-400/15 hover:bg-teal-400/25 text-teal-200 border-teal-400/30"],
+                    ["wazuh_sqli", "SQLi Attack", "bg-sky-400/15 hover:bg-sky-400/25 text-sky-200 border-sky-400/30"],
+                    ["bad_deploy", "Bad Deploy", "bg-orange-300/15 hover:bg-orange-300/25 text-orange-200 border-orange-300/30"],
                   ].map(([key, label, cls]) => (
                     <button
                       key={key}
                       disabled={!!busyAction}
                       onClick={() => triggerScenario(key, label)}
-                      className={`${cls} border rounded-full px-4 py-1.5 text-xs font-semibold transition disabled:opacity-50`}
+                      className={`${cls} border rounded-full px-4 py-2 text-xs font-semibold transition hover:-translate-y-0.5 disabled:opacity-50`}
                     >
                       {busyAction === key ? "Running..." : label}
                     </button>
@@ -344,39 +360,39 @@
                 </div>
               </section>
 
-              <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+              <section className="soft-card rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-white">AI Diagnosis &amp; Recovery</h2>
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">AI Diagnosis &amp; Recovery</h2>
                   <span className="text-[11px] text-slate-400">{incidents.length} total</span>
                 </div>
                 {incidents.length === 0 ? (
-                  <div className="text-center py-8 text-slate-400 text-xs border border-dashed border-slate-700 rounded-xl">All systems healthy. Click any trigger above to test self-healing.</div>
+                  <div className="text-center py-9 text-slate-400 text-xs border border-dashed border-slate-600/50 rounded-xl">All systems healthy. Click any trigger above to test self-healing.</div>
                 ) : (
-                  <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                  <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1.5">
                     {incidents.map(inc => (
-                      <div key={inc.id} className="rounded-xl bg-[#090D16] border border-slate-800 p-3.5 space-y-2.5">
+                      <div key={inc.id} className="soft-inner rounded-xl p-4 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${SEV_COLORS[inc.severity] || SEV_COLORS.HIGH}`}>{inc.severity}</span>
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${STATUS_COLORS[inc.status] || STATUS_COLORS.ANALYZING}`}>{inc.status}</span>
+                            <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-semibold ${SEV_COLORS[inc.severity] || SEV_COLORS.HIGH}`}>{inc.severity}</span>
+                            <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-semibold ${STATUS_COLORS[inc.status] || STATUS_COLORS.ANALYZING}`}>{inc.status}</span>
                             <span className="text-xs font-semibold text-white">{inc.title}</span>
                           </div>
                           <span className="text-[10px] font-mono text-slate-500">{inc.id}</span>
                         </div>
-                        <div className="rounded-lg bg-[#111827] border border-slate-800/80 p-3 space-y-1">
+                        <div className="rounded-xl bg-[#131C30]/70 border border-slate-400/10 p-3 space-y-1">
                           <div className="flex justify-between text-[11px] text-sky-300 font-medium">
                             <span>{inc.ai_engine}</span>
                             <span>{Math.round((inc.confidence || 0.85) * 100)}%</span>
                           </div>
                           <p className="text-xs text-slate-200 leading-relaxed">{inc.root_cause}</p>
                           <div className="text-[11px] text-slate-400">
-                            Fix: <span className="font-mono text-emerald-300">{inc.recommended_action}</span>
+                            Fix: <span className="font-mono text-teal-300">{inc.recommended_action}</span>
                             {inc.resolution_notes && <span className="ml-2 text-slate-300">· {inc.resolution_notes}</span>}
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {(inc.timeline || []).map((ev, idx) => (
-                            <span key={idx} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300" title={ev.message}>
+                            <span key={idx} className="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-400/10 text-slate-300" title={ev.message}>
                               <strong className="text-sky-300 font-mono">{ev.stage}</strong>
                             </span>
                           ))}
@@ -388,26 +404,26 @@
               </section>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+                <section className="soft-card rounded-2xl p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-white">Security Intel</h2>
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">Security Intel</h2>
                     <span className="text-[11px] text-slate-400">{findings.length} alerts</span>
                   </div>
-                  <div className="flex gap-2">
-                    <input value={lookupIp} onChange={e => setLookupIp(e.target.value)} placeholder="Check IP..." className="flex-1 rounded-full bg-[#090D16] border border-slate-700 px-3.5 py-1.5 text-xs text-white font-mono" />
-                    <button onClick={runCrowdSecLookup} disabled={busyAction === "crowdsec"} className="px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold">Check IP</button>
+                  <div className="flex gap-2.5">
+                    <input value={lookupIp} onChange={e => setLookupIp(e.target.value)} placeholder="Check IP..." className="flex-1 rounded-full bg-[#0D1424] border border-slate-400/20 px-4 py-2 text-xs text-white font-mono" />
+                    <button onClick={runCrowdSecLookup} disabled={busyAction === "crowdsec"} className="px-4 py-2 rounded-full bg-teal-400/20 hover:bg-teal-400/30 border border-teal-400/40 text-teal-200 text-xs font-semibold">Check IP</button>
                   </div>
                   {crowdsecResult && (
-                    <div className="rounded-lg bg-[#090D16] border border-amber-400/40 p-2 text-[11px] text-amber-200">
+                    <div className="rounded-xl bg-[#0D1424] border border-teal-400/30 p-2.5 text-[11px] text-teal-200">
                       <strong>{crowdsecResult.verdict}</strong> · {crowdsecResult.summary}
                     </div>
                   )}
-                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1.5">
                     {findings.map(f => (
-                      <div key={f.id} className="rounded-xl bg-[#090D16] border border-slate-800 p-2.5 space-y-0.5">
+                      <div key={f.id} className="soft-inner rounded-xl p-3 space-y-0.5">
                         <div className="flex justify-between text-[10px]">
-                          <span className="text-violet-300 font-semibold uppercase">{f.tool}</span>
-                          <span className="text-amber-300 font-semibold">{f.severity}</span>
+                          <span className="text-indigo-300 font-semibold uppercase">{f.tool}</span>
+                          <span className="text-amber-200 font-semibold">{f.severity}</span>
                         </div>
                         <div className="text-xs font-semibold text-white">{f.cve_or_rule_id}</div>
                         <div className="text-[11px] text-slate-400 truncate">{f.title}</div>
@@ -416,19 +432,19 @@
                   </div>
                 </section>
 
-                <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+                <section className="soft-card rounded-2xl p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-white">App Logs &amp; Audit</h2>
-                    <button onClick={pingApp} disabled={busyAction === "ping"} className="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-300 font-medium border border-slate-700">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">App Logs &amp; Audit</h2>
+                    <button onClick={pingApp} disabled={busyAction === "ping"} className="px-3.5 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 text-[11px] text-sky-200 font-medium border border-slate-400/20">
                       {busyAction === "ping" ? "..." : "Ping App"}
                     </button>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button onClick={() => setSubTab("logs")} className={`px-3 py-1 rounded-full text-xs font-medium ${subTab === "logs" ? "bg-sky-500/20 text-sky-300" : "text-slate-400"}`}>Logs ({targetLogs.length})</button>
-                    <button onClick={() => setSubTab("audit")} className={`px-3 py-1 rounded-full text-xs font-medium ${subTab === "audit" ? "bg-sky-500/20 text-sky-300" : "text-slate-400"}`}>Audit ({auditLogs.length})</button>
+                    <button onClick={() => setSubTab("logs")} className={`px-3 py-1 rounded-full text-xs font-medium ${subTab === "logs" ? "bg-sky-400/20 text-sky-200 border border-sky-400/30" : "text-slate-400"}`}>Logs ({targetLogs.length})</button>
+                    <button onClick={() => setSubTab("audit")} className={`px-3 py-1 rounded-full text-xs font-medium ${subTab === "audit" ? "bg-sky-400/20 text-sky-200 border border-sky-400/30" : "text-slate-400"}`}>Audit ({auditLogs.length})</button>
                   </div>
                   {subTab === "logs" ? (
-                    <div className="rounded-xl bg-[#090D16] border border-slate-800 p-2.5 font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto">
+                    <div className="soft-inner rounded-xl p-3 font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto">
                       {targetLogs.slice(-15).map((l, i) => (
                         <div key={i} className={l.level === "CRITICAL" || l.level === "ERROR" ? "text-rose-300" : "text-slate-300"}>[{l.level}] {l.message}</div>
                       ))}
@@ -437,9 +453,9 @@
                   ) : (
                     <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                       {auditLogs.map(a => (
-                        <div key={a.id} className="rounded-lg bg-[#090D16] border border-slate-800 px-3 py-1.5 text-[11px] flex justify-between gap-2">
+                        <div key={a.id} className="soft-inner rounded-lg px-3 py-2 text-[11px] flex justify-between gap-2">
                           <span className="font-mono text-sky-300 truncate">{a.action}</span>
-                          <span className="text-emerald-300 font-semibold">{a.outcome}</span>
+                          <span className="text-teal-300 font-semibold">{a.outcome}</span>
                         </div>
                       ))}
                     </div>
@@ -449,10 +465,7 @@
             </div>
           </div>
         </div>
-      );
-    }
-
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-  </script>
-</body>
-</html>
+      </main>
+    </div>
+  );
+}

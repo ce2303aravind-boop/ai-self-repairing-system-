@@ -3,6 +3,24 @@
 @tailwind utilities;
 
 body {
-  background-color: #070b14;
-  color: #e2e8f0;
+  background: radial-gradient(circle at 15% 10%, #17233b 0%, #0d1424 45%, #090e1a 100%);
+  color: #e6edf7;
+  min-height: 100vh;
+}
+
+/* Sleek dark scrollbars for eye comfort */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
 }
