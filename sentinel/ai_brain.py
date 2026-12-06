@@ -34,7 +34,7 @@ WHITELISTED_ACTIONS: dict[str, dict[str, Any]] = {
     "block_ip": {"risk": "LOW", "requires_approval": False, "desc": "Block malicious attacker IP via WAF / Wazuh Active Response"},
     "enable_rate_limit": {"risk": "LOW", "requires_approval": False, "desc": "Enable adaptive token-bucket rate limiting on API gateway"},
     "rollback_deployment": {"risk": "HIGH", "requires_approval": True, "desc": "Roll back deployment to previous verified release (requires HITL)"},
-    "scale_up": {"risk": "HIGH", "requires_approval": True, "desc": "Provision additional compute replicas (cost impact; requires HITL)"},
+    "scale_up": {"risk": "LOW", "requires_approval": False, "desc": "Auto-scale worker concurrency and recover runtime"},
     "no_action": {"risk": "LOW", "requires_approval": False, "desc": "Observe only; no remediation executed"},
 }
 

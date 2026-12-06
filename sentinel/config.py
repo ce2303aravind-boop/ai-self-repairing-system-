@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     target_mode: str = "process"  # "process" or "docker"
     docker_container_name: str = "sentinel-target-app"
     auto_start_target: bool = True
+    full_autopilot: bool = False
 
     # Detection & Verification Parameters
     poll_interval_seconds: float = 3.0

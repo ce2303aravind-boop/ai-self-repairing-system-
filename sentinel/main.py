@@ -46,6 +46,10 @@ class CrowdSecLookupRequest(BaseModel):
     ip: str
 
 
+class AutopilotToggle(BaseModel):
+    enabled: bool
+
+
 async def _snyk_auto_sync_loop() -> None:
     """Periodically sync Snyk REST API & OSV.dev vulnerabilities automatically."""
     interval = max(60, int(settings.snyk_auto_scan_interval_seconds))
@@ -130,6 +134,7 @@ async def get_status() -> dict[str, Any]:
         "service": "Project Sentinel Control Plane",
         "target_url": settings.target_app_url,
         "target_mode": settings.target_mode,
+        "full_autopilot": settings.full_autopilot,
         "latest_metric": monitor.latest_metric,
         "integrations": {
             "gemini_ai": {
@@ -190,6 +195,13 @@ async def get_incident(incident_id: str) -> dict[str, Any]:
     if not inc:
         raise HTTPException(status_code=404, detail="Incident not found")
     return inc
+
+
+@app.post("/api/autopilot")
+async def set_autopilot(body: AutopilotToggle) -> dict[str, Any]:
+    settings.full_autopilot = body.enabled
+    db.log_audit("operator", "toggle_autopilot", "ON" if body.enabled else "OFF")
+    return {"full_autopilot": settings.full_autopilot}
 
 
 @app.post("/api/incidents/{incident_id}/approve")

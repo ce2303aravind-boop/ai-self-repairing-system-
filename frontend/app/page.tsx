@@ -14,6 +14,7 @@ import {
 import {
   Activity,
   AlertTriangle,
+  Bot,
   CheckCircle2,
   Cpu,
   Database,
@@ -70,25 +71,17 @@ interface AuditEntry {
   actor: string;
   action: string;
   outcome: string;
-  created_at?: string;
 }
 
 interface TargetLogEntry {
-  ts?: string;
   level: string;
   component: string;
   message: string;
 }
 
 interface StatusInfo {
-  target_url?: string;
   target_mode?: string;
-  integrations?: {
-    gemini_ai?: { mode?: string };
-    neon_postgres?: { configured?: boolean };
-    snyk_osv?: { org_slug?: string; snyk_token_set?: boolean };
-    crowdsec_cti?: { enabled?: boolean };
-  };
+  full_autopilot?: boolean;
 }
 
 interface CrowdSecResult {
@@ -99,20 +92,20 @@ interface CrowdSecResult {
 }
 
 const SEV_STYLE: Record<string, string> = {
-  CRITICAL: "bg-[#F28B82]/15 text-[#F28B82] border-[#F28B82]/40",
-  HIGH: "bg-[#FDD663]/15 text-[#FDD663] border-[#FDD663]/40",
-  MEDIUM: "bg-[#8AB4F8]/15 text-[#8AB4F8] border-[#8AB4F8]/40",
-  LOW: "bg-[#81C995]/15 text-[#81C995] border-[#81C995]/40",
+  CRITICAL: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+  HIGH: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+  MEDIUM: "bg-sky-500/15 text-sky-300 border-sky-500/40",
+  LOW: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  RESOLVED: "bg-[#81C995]/15 text-[#81C995] border-[#81C995]/40",
-  AWAITING_APPROVAL: "bg-[#FDD663]/20 text-[#FDD663] border-[#FDD663]/50",
-  REMEDIATING: "bg-[#8AB4F8]/20 text-[#8AB4F8] border-[#8AB4F8]/50",
-  VERIFYING: "bg-[#C58AF9]/20 text-[#C58AF9] border-[#C58AF9]/50",
-  ANALYZING: "bg-[#C58AF9]/20 text-[#C58AF9] border-[#C58AF9]/50",
-  ESCALATED: "bg-[#F28B82]/20 text-[#F28B82] border-[#F28B82]/50",
-  REJECTED: "bg-[#9AA0A6]/20 text-[#9AA0A6] border-[#9AA0A6]/40",
+  RESOLVED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+  AWAITING_APPROVAL: "bg-amber-500/20 text-amber-300 border-amber-400/50",
+  REMEDIATING: "bg-sky-500/20 text-sky-300 border-sky-400/50",
+  VERIFYING: "bg-violet-500/20 text-violet-300 border-violet-400/50",
+  ANALYZING: "bg-violet-500/20 text-violet-300 border-violet-400/50",
+  ESCALATED: "bg-rose-500/20 text-rose-300 border-rose-400/50",
+  REJECTED: "bg-slate-500/20 text-slate-300 border-slate-500/40",
 };
 
 export default function SentinelDashboardPage() {
@@ -122,17 +115,17 @@ export default function SentinelDashboardPage() {
   const [findings, setFindings] = useState<SecurityFinding[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [targetLogs, setTargetLogs] = useState<TargetLogEntry[]>([]);
-  const [realtimeMode, setRealtimeMode] = useState<string>("Connecting...");
-  const [backendConnected, setBackendConnected] = useState<boolean>(false);
+  const [streamLabel, setStreamLabel] = useState<string>("Syncing");
+  const [autopilot, setAutopilot] = useState<boolean>(false);
   const [busyKey, setBusyKey] = useState<string>("");
   const [notice, setNotice] = useState<string>("");
   const [lookupIp, setLookupIp] = useState<string>("185.220.101.47");
   const [crowdsecRes, setCrowdsecRes] = useState<CrowdSecResult | null>(null);
-  const [subAppTab, setSubAppTab] = useState<"logs" | "audit">("logs");
+  const [subTab, setSubTab] = useState<"logs" | "audit">("logs");
 
   const showNotice = (msg: string) => {
     setNotice(msg);
-    setTimeout(() => setNotice(""), 4500);
+    setTimeout(() => setNotice(""), 3500);
   };
 
   const loadSnapshot = useCallback(async () => {
@@ -141,21 +134,21 @@ export default function SentinelDashboardPage() {
         const [stRes, mRes, iRes, fRes, aRes, lRes] = await Promise.all([
           fetch(`${SENTINEL_API_URL}/api/status`).then((r) => r.json()),
           fetch(`${SENTINEL_API_URL}/api/metrics?limit=35`).then((r) => r.json()),
-          fetch(`${SENTINEL_API_URL}/api/incidents?limit=25`).then((r) => r.json()),
-          fetch(`${SENTINEL_API_URL}/api/security/findings?limit=20`).then((r) => r.json()),
-          fetch(`${SENTINEL_API_URL}/api/audit-logs?limit=20`).then((r) => r.json()),
+          fetch(`${SENTINEL_API_URL}/api/incidents?limit=20`).then((r) => r.json()),
+          fetch(`${SENTINEL_API_URL}/api/security/findings?limit=15`).then((r) => r.json()),
+          fetch(`${SENTINEL_API_URL}/api/audit-logs?limit=15`).then((r) => r.json()),
           fetch(`${SENTINEL_API_URL}/api/logs`).then((r) => r.json()),
         ]);
         setStatusInfo(stRes);
+        setAutopilot(Boolean(stRes?.full_autopilot));
         setMetrics(mRes.metrics || []);
         setIncidents(iRes.incidents || []);
         setFindings(fRes.findings || []);
         setAuditLogs(aRes.audit_logs || []);
         setTargetLogs(lRes.logs || []);
-        setBackendConnected(true);
         return;
       } catch {
-        setBackendConnected(false);
+        // Fallback to Neon Postgres snapshot below
       }
     }
 
@@ -166,7 +159,7 @@ export default function SentinelDashboardPage() {
         setIncidents(snap.incidents || []);
         setFindings(snap.findings || []);
         setAuditLogs(snap.auditLogs || []);
-        setRealtimeMode("Neon Postgres Live Sync");
+        setStreamLabel("Neon Live");
       }
     } catch {
       // Ignore transient poll errors
@@ -178,23 +171,15 @@ export default function SentinelDashboardPage() {
 
     const sb = supabase;
     if (sb) {
-      setRealtimeMode("Supabase Realtime");
+      setStreamLabel("Realtime");
       const channel = sb
         .channel("sentinel-live")
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "incidents" },
-          () => {
-            loadSnapshot().catch(console.error);
-          }
-        )
-        .on(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "metrics_snapshots" },
-          (payload) => {
-            setMetrics((prev) => [...prev.slice(-34), payload.new as MetricPoint]);
-          }
-        )
+        .on("postgres_changes", { event: "*", schema: "public", table: "incidents" }, () => {
+          loadSnapshot().catch(console.error);
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "metrics_snapshots" }, (payload) => {
+          setMetrics((prev) => [...prev.slice(-34), payload.new as MetricPoint]);
+        })
         .subscribe();
 
       return () => {
@@ -203,7 +188,7 @@ export default function SentinelDashboardPage() {
     }
 
     if (SENTINEL_API_URL) {
-      setRealtimeMode("Live SSE Stream");
+      setStreamLabel("Live SSE");
       const es = new EventSource(`${SENTINEL_API_URL}/api/stream`);
       es.addEventListener("metric", (e) => {
         const data = JSON.parse((e as MessageEvent).data);
@@ -226,45 +211,49 @@ export default function SentinelDashboardPage() {
       };
     }
 
-    const timer = setInterval(() => {
-      loadSnapshot().catch(console.error);
-    }, 5000);
+    const timer = setInterval(() => loadSnapshot().catch(console.error), 5000);
     return () => clearInterval(timer);
   }, [loadSnapshot]);
 
   const latest = metrics[metrics.length - 1];
-  const pending = incidents.filter(
-    (i) => i.status === "AWAITING_APPROVAL" || i.status === "ESCALATED"
-  );
+  const pending = incidents.filter((i) => i.status === "AWAITING_APPROVAL" || i.status === "ESCALATED");
 
-  const requireBackend = (actionName: string): boolean => {
+  const toggleAutopilot = async () => {
     if (!SENTINEL_API_URL) {
-      showNotice(`Read-only Neon mode: connect NEXT_PUBLIC_SENTINEL_API_URL in Vercel to run ${actionName}.`);
-      return false;
+      showNotice("Connect backend URL to toggle Full Autopilot.");
+      return;
     }
-    return true;
+    const next = !autopilot;
+    setAutopilot(next);
+    await fetch(`${SENTINEL_API_URL}/api/autopilot`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: next }),
+    });
+    showNotice(next ? "100% Full Autopilot ON (all fixes auto-heal)" : "Smart Auto ON (rollbacks ask approval)");
   };
 
   const simulate = async (scenario: string, label: string) => {
-    if (!requireBackend(label)) return;
+    if (!SENTINEL_API_URL) {
+      showNotice("Connect NEXT_PUBLIC_SENTINEL_API_URL to run triggers.");
+      return;
+    }
     setBusyKey(scenario);
     try {
       await fetch(`${SENTINEL_API_URL}/api/demo/simulate/${scenario}`, { method: "POST" });
-      showNotice(`Triggered ${label} — Observe → Think → Act → Verify pipeline started.`);
+      showNotice(`Started: ${label}`);
       await loadSnapshot();
-    } catch {
-      showNotice("Backend tunnel unreachable. Make sure uvicorn and cloudflared are running.");
     } finally {
       setBusyKey("");
     }
   };
 
   const runCveScan = async () => {
-    if (!requireBackend("Snyk / OSV Scan")) return;
+    if (!SENTINEL_API_URL) return;
     setBusyKey("cve");
     try {
       const res = await fetch(`${SENTINEL_API_URL}/api/security/scan`, { method: "POST" }).then((r) => r.json());
-      showNotice(`Snyk / OSV scan complete (${res.scan_source}): ${res.findings_count} findings.`);
+      showNotice(`CVE Scan: ${res.findings_count} findings`);
       await loadSnapshot();
     } finally {
       setBusyKey("");
@@ -272,7 +261,7 @@ export default function SentinelDashboardPage() {
   };
 
   const runCrowdSecLookup = async () => {
-    if (!requireBackend("CrowdSec CTI Lookup") || !lookupIp.trim()) return;
+    if (!SENTINEL_API_URL || !lookupIp.trim()) return;
     setBusyKey("crowdsec");
     try {
       const res = await fetch(`${SENTINEL_API_URL}/api/security/crowdsec/lookup`, {
@@ -281,19 +270,19 @@ export default function SentinelDashboardPage() {
         body: JSON.stringify({ ip: lookupIp.trim() }),
       }).then((r) => r.json());
       setCrowdsecRes(res);
-      showNotice(`CrowdSec CTI (${res.ip}): ${res.verdict} (score ${res.overall_score ?? 0}/5)`);
+      showNotice(`CrowdSec: ${res.verdict} (${res.overall_score ?? 0}/5)`);
       await loadSnapshot();
     } finally {
       setBusyKey("");
     }
   };
 
-  const pingNormalWork = async () => {
-    if (!requireBackend("Target /normal-work")) return;
-    setBusyKey("normal");
+  const pingApp = async () => {
+    if (!SENTINEL_API_URL) return;
+    setBusyKey("ping");
     try {
       const res = await fetch(`${SENTINEL_API_URL}/api/demo/normal-work`, { method: "POST" }).then((r) => r.json());
-      showNotice(`Target /normal-work → HTTP ${res.status_code} ${res.data?.tx_id ? `(${res.data.tx_id})` : ""}`);
+      showNotice(`App Health Ping → HTTP ${res.status_code}`);
       await loadSnapshot();
     } finally {
       setBusyKey("");
@@ -301,15 +290,15 @@ export default function SentinelDashboardPage() {
   };
 
   const decide = async (id: string, action: "approve" | "reject") => {
-    if (!requireBackend("HITL Decision")) return;
+    if (!SENTINEL_API_URL) return;
     setBusyKey(id);
     try {
       await fetch(`${SENTINEL_API_URL}/api/incidents/${id}/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ operator: "sre-lead" }),
+        body: JSON.stringify({ operator: "admin" }),
       });
-      showNotice(action === "approve" ? "Approved — executing remediation & verifying /health..." : "Action rejected and logged.");
+      showNotice(action === "approve" ? "Approved — healing & verifying..." : "Rejected");
       await loadSnapshot();
     } finally {
       setBusyKey("");
@@ -319,453 +308,394 @@ export default function SentinelDashboardPage() {
   const healthyNow = Boolean(latest?.healthy);
 
   return (
-    <div className="min-h-screen bg-[#111318] text-[#E3E3E3]">
-      <main className="max-w-[1440px] mx-auto px-5 py-6 space-y-6">
-        {/* Google Material / Cloud Console Top Bar */}
-        <header className="rounded-2xl bg-[#1B1F27] border border-[#2D333F] px-6 py-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 shadow-lg">
-          <div className="flex items-start sm:items-center gap-4">
-            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${healthyNow ? "bg-[#81C995]/15 border-[#81C995]/40 text-[#81C995]" : "bg-[#F28B82]/15 border-[#F28B82]/40 text-[#F28B82]"}`}>
-              <ShieldCheck className="w-6 h-6" />
+    <div className="min-h-screen bg-[#090D16] text-slate-100">
+      <main className="max-w-[1440px] mx-auto px-5 py-5 space-y-5">
+        {/* Clean Header */}
+        <header className="rounded-2xl bg-[#111827] border border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+          <div className="flex items-center gap-3.5">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${healthyNow ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400" : "bg-rose-500/15 border-rose-500/40 text-rose-400"}`}>
+              <ShieldCheck className="w-5 h-5" />
             </div>
-            <div className="space-y-1">
+            <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-lg font-semibold tracking-tight text-white">PROJECT SENTINEL</h1>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#8AB4F8]/15 text-[#8AB4F8] border border-[#8AB4F8]/30 font-medium">
-                  Autonomous AIOps &amp; Security
+                <h1 className="text-base font-bold tracking-wide text-white">PROJECT SENTINEL</h1>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
+                  AI Self-Healing
                 </span>
-                <span className={`text-xs px-2.5 py-0.5 rounded-full border font-medium ${backendConnected ? "bg-[#81C995]/15 text-[#81C995] border-[#81C995]/30" : "bg-[#FDD663]/15 text-[#FDD663] border-[#FDD663]/30"}`}>
-                  {realtimeMode}
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
+                  {streamLabel}
                 </span>
               </div>
-              <p className="text-xs text-[#9AA0A6]">
-                Observe → Think → Act → Verify · AI:{" "}
-                <span className="text-[#E3E3E3]">{statusInfo?.integrations?.gemini_ai?.mode || "gemini-3.5-flash-lite"}</span>{" "}
-                · DB:{" "}
-                <span className="text-[#E3E3E3]">{statusInfo?.integrations?.neon_postgres?.configured ? "Neon Postgres (neondb)" : "Neon / Cloud"}</span>{" "}
-                · Snyk Org:{" "}
-                <span className="text-[#C58AF9] font-mono">{statusInfo?.integrations?.snyk_osv?.org_slug || "ce2303aravind-boop"}</span>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Observe → Think → Act → Verify · Neon DB + Gemini AI + CrowdSec + Snyk
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className={`px-3.5 py-2 rounded-full border text-xs font-medium flex items-center gap-2 ${healthyNow ? "bg-[#81C995]/10 border-[#81C995]/40 text-[#81C995]" : "bg-[#F28B82]/15 border-[#F28B82]/40 text-[#F28B82]"}`}>
-              <span className={`w-2 h-2 rounded-full ${healthyNow ? "bg-[#81C995]" : "bg-[#F28B82] animate-pulse"}`} />
-              Target: {healthyNow ? "HEALTHY (200 OK)" : `ALERT (${latest?.status_code ?? "poll"})`} · {latest?.version || "v2.4.0-stable"}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className={`px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-2 ${healthyNow ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300" : "bg-rose-500/15 border-rose-500/40 text-rose-300"}`}>
+              <span className={`w-2 h-2 rounded-full ${healthyNow ? "bg-emerald-400" : "bg-rose-400 animate-pulse"}`} />
+              {healthyNow ? "HEALTHY 200" : `FAULT ${latest?.status_code ?? ""}`}
             </div>
+
+            <button
+              onClick={toggleAutopilot}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition ${
+                autopilot
+                  ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300"
+                  : "bg-sky-500/15 border-sky-400/40 text-sky-300 hover:bg-sky-500/25"
+              }`}
+            >
+              <Bot className="w-3.5 h-3.5" />
+              {autopilot ? "Autopilot: 100%" : "Auto: Smart"}
+            </button>
+
             <button
               onClick={runCveScan}
               disabled={busyKey === "cve"}
-              className="px-4 py-2 rounded-full bg-[#A8C7FA] hover:bg-[#8AB4F8] text-[#062E6F] text-xs font-semibold transition disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded-full bg-violet-500 hover:bg-violet-400 text-white text-xs font-semibold transition disabled:opacity-50"
             >
-              {busyKey === "cve" ? "Scanning..." : "Run Snyk / OSV Scan"}
+              {busyKey === "cve" ? "Scanning..." : "CVE Scan"}
             </button>
+
             <button
               onClick={() => loadSnapshot()}
-              className="p-2 rounded-full bg-[#262B35] hover:bg-[#313744] text-[#C4C7C5] border border-[#3B4252] transition"
-              title="Refresh Telemetry"
+              className="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
+              title="Refresh"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-3.5 h-3.5" />
             </button>
           </div>
         </header>
 
         {notice && (
-          <div className="rounded-xl bg-[#8AB4F8]/15 border border-[#8AB4F8]/40 px-4 py-2.5 text-xs text-[#D2E3FC]">
+          <div className="rounded-xl bg-sky-500/15 border border-sky-400/40 px-4 py-2 text-xs text-sky-200">
             {notice}
           </div>
         )}
 
-        {/* Human-in-the-Loop Safety Gate */}
-        {pending.length > 0 && (
-          <section className="rounded-2xl border border-[#FDD663]/50 bg-[#FDD663]/10 p-5 space-y-3">
-            <div className="flex items-center gap-2 text-[#FDD663] font-semibold text-sm">
-              <AlertTriangle className="w-4 h-4" />
-              Human-in-the-Loop Safety Gate ({pending.length} High-Risk Action Pending)
+        {/* Main Split: LEFT = 4 Ordered Graphs | RIGHT = Controls, AI RCA, Security & Logs */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT SIDE — 4 Graphs Stacked in Order */}
+          <aside className="lg:col-span-4 space-y-3.5">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">Live Metrics</h2>
+              <span className="text-[11px] text-slate-400">{latest?.version || "v2.4.0-stable"}</span>
             </div>
-            {pending.map((inc) => (
-              <div key={inc.id} className="rounded-xl bg-[#1B1F27] border border-[#2D333F] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-white">{inc.title}</span>
-                    <span className="text-xs px-2 py-0.5 rounded-md bg-[#FDD663]/15 text-[#FDD663] font-mono">
-                      {inc.recommended_action}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#C4C7C5]">{inc.root_cause}</p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <button
-                    onClick={() => decide(inc.id, "approve")}
-                    disabled={busyKey === inc.id}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#81C995] hover:bg-[#6BBF82] text-[#072711] text-xs font-semibold transition"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Verify
-                  </button>
-                  <button
-                    onClick={() => decide(inc.id, "reject")}
-                    disabled={busyKey === inc.id}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2D333F] hover:bg-[#3A4252] text-[#E3E3E3] text-xs font-semibold transition"
-                  >
-                    <XCircle className="w-3.5 h-3.5" /> Reject
-                  </button>
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
 
-        {/* 2 + 2 Telemetry Grid: Left side 2 graphs (CPU + Memory) | Top-Right 2 graphs (Latency + ML Anomaly) */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Left Side — 2 Graphs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-[#1B1F27] border border-[#2D333F] p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#9AA0A6]">
-                  <Cpu className="w-4 h-4 text-[#8AB4F8]" /> CPU Utilization
+            {/* 1. CPU */}
+            <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-sky-400 p-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                  <Cpu className="w-4 h-4 text-sky-400" /> 1. CPU Load
                 </span>
-                <span className="text-base font-mono font-semibold text-[#8AB4F8]">
+                <span className="text-sm font-mono font-bold text-sky-300">
                   {Number(latest?.cpu_percent ?? 0).toFixed(1)}%
                 </span>
               </div>
-              <div className="h-36">
+              <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={metrics}>
-                    <CartesianGrid stroke="#282E3A" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="ts" hide />
-                    <YAxis domain={[0, 100]} stroke="#747B89" fontSize={10} width={28} />
-                    <Tooltip contentStyle={{ background: "#111318", borderColor: "#2D333F", fontSize: 11 }} />
-                    <ReferenceLine y={80} stroke="#F28B82" strokeDasharray="4 4" />
-                    <Area type="monotone" dataKey="cpu_percent" stroke="#8AB4F8" fill="#8AB4F8" fillOpacity={0.15} strokeWidth={2} />
+                    <YAxis domain={[0, 100]} stroke="#64748B" fontSize={10} width={28} />
+                    <Tooltip contentStyle={{ background: "#090D16", borderColor: "#334155", fontSize: 11 }} />
+                    <ReferenceLine y={80} stroke="#F43F5E" strokeDasharray="4 4" />
+                    <Area type="monotone" dataKey="cpu_percent" stroke="#38BDF8" fill="#38BDF8" fillOpacity={0.18} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#1B1F27] border border-[#2D333F] p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#9AA0A6]">
-                  <HardDrive className="w-4 h-4 text-[#C58AF9]" /> Memory Pressure
+            {/* 2. Memory */}
+            <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-violet-400 p-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                  <HardDrive className="w-4 h-4 text-violet-400" /> 2. Memory
                 </span>
-                <span className="text-base font-mono font-semibold text-[#C58AF9]">
+                <span className="text-sm font-mono font-bold text-violet-300">
                   {Number(latest?.memory_mb ?? 0).toFixed(0)} MB ({Number(latest?.memory_percent ?? 0).toFixed(0)}%)
                 </span>
               </div>
-              <div className="h-36">
+              <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={metrics}>
-                    <CartesianGrid stroke="#282E3A" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="ts" hide />
-                    <YAxis domain={[0, 100]} stroke="#747B89" fontSize={10} width={28} />
-                    <Tooltip contentStyle={{ background: "#111318", borderColor: "#2D333F", fontSize: 11 }} />
-                    <ReferenceLine y={85} stroke="#F28B82" strokeDasharray="4 4" />
-                    <Area type="monotone" dataKey="memory_percent" stroke="#C58AF9" fill="#C58AF9" fillOpacity={0.15} strokeWidth={2} />
+                    <YAxis domain={[0, 100]} stroke="#64748B" fontSize={10} width={28} />
+                    <Tooltip contentStyle={{ background: "#090D16", borderColor: "#334155", fontSize: 11 }} />
+                    <ReferenceLine y={85} stroke="#F43F5E" strokeDasharray="4 4" />
+                    <Area type="monotone" dataKey="memory_percent" stroke="#A78BFA" fill="#A78BFA" fillOpacity={0.18} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
-          </div>
 
-          {/* Top Right — 2 Graphs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-[#1B1F27] border border-[#2D333F] p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#9AA0A6]">
-                  <Activity className="w-4 h-4 text-[#81C995]" /> Health Latency
+            {/* 3. Latency */}
+            <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-emerald-400 p-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                  <Activity className="w-4 h-4 text-emerald-400" /> 3. Latency
                 </span>
-                <span className="text-base font-mono font-semibold text-[#81C995]">
+                <span className="text-sm font-mono font-bold text-emerald-300">
                   {Number(latest?.latency_ms ?? 0).toFixed(0)} ms
                 </span>
               </div>
-              <div className="h-36">
+              <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={metrics}>
-                    <CartesianGrid stroke="#282E3A" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="ts" hide />
-                    <YAxis stroke="#747B89" fontSize={10} width={34} />
-                    <Tooltip contentStyle={{ background: "#111318", borderColor: "#2D333F", fontSize: 11 }} />
-                    <ReferenceLine y={1200} stroke="#F28B82" strokeDasharray="4 4" />
-                    <Area type="monotone" dataKey="latency_ms" stroke="#81C995" fill="#81C995" fillOpacity={0.15} strokeWidth={2} />
+                    <YAxis stroke="#64748B" fontSize={10} width={34} />
+                    <Tooltip contentStyle={{ background: "#090D16", borderColor: "#334155", fontSize: 11 }} />
+                    <ReferenceLine y={1200} stroke="#F43F5E" strokeDasharray="4 4" />
+                    <Area type="monotone" dataKey="latency_ms" stroke="#10B981" fill="#10B981" fillOpacity={0.18} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#1B1F27] border border-[#2D333F] p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#9AA0A6]">
-                  <ShieldAlert className="w-4 h-4 text-[#F28B82]" /> ML Anomaly Score
+            {/* 4. ML Anomaly */}
+            <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-rose-400 p-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                  <ShieldAlert className="w-4 h-4 text-rose-400" /> 4. ML Anomaly
                 </span>
-                <span className={`text-base font-mono font-semibold ${latest?.is_anomaly ? "text-[#F28B82]" : "text-[#FDD663]"}`}>
+                <span className={`text-sm font-mono font-bold ${latest?.is_anomaly ? "text-rose-400" : "text-amber-300"}`}>
                   {Number(latest?.anomaly_score ?? 0).toFixed(2)}
                 </span>
               </div>
-              <div className="h-36">
+              <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={metrics}>
-                    <CartesianGrid stroke="#282E3A" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="ts" hide />
-                    <YAxis domain={[0, 1]} stroke="#747B89" fontSize={10} width={28} />
-                    <Tooltip contentStyle={{ background: "#111318", borderColor: "#2D333F", fontSize: 11 }} />
-                    <ReferenceLine y={0.75} stroke="#F28B82" strokeDasharray="4 4" />
-                    <Area type="monotone" dataKey="anomaly_score" stroke="#F28B82" fill="#F28B82" fillOpacity={0.15} strokeWidth={2} />
+                    <YAxis domain={[0, 1]} stroke="#64748B" fontSize={10} width={28} />
+                    <Tooltip contentStyle={{ background: "#090D16", borderColor: "#334155", fontSize: 11 }} />
+                    <ReferenceLine y={0.75} stroke="#F43F5E" strokeDasharray="4 4" />
+                    <Area type="monotone" dataKey="anomaly_score" stroke="#F43F5E" fill="#F43F5E" fillOpacity={0.18} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
-          </div>
-        </section>
+          </aside>
 
-        {/* Google-style Spaced Chaos & Attack Simulator Toolbar */}
-        <section className="rounded-2xl bg-[#1B1F27] border border-[#2D333F] p-5 space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <h2 className="text-xs font-semibold text-white uppercase tracking-wider">
-              Live Fault &amp; Attack Simulator (Judge Demo Controls)
-            </h2>
-            <span className="text-xs text-[#9AA0A6]">
-              Triggers real faults on Target Microservice → Sentinel detects, runs AI RCA &amp; self-heals
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {[
-              ["cpu_spike", "CPU Spike (95%)", "bg-[#E37400]/20 hover:bg-[#E37400]/35 text-[#FABB70] border-[#E37400]/50"],
-              ["memory_leak", "Memory Leak", "bg-[#A142F4]/20 hover:bg-[#A142F4]/35 text-[#D7AEFB] border-[#A142F4]/50"],
-              ["500_storm", "DB 500 Storm", "bg-[#EA4335]/20 hover:bg-[#EA4335]/35 text-[#F6AEA9] border-[#EA4335]/50"],
-              ["crash", "Crash Process", "bg-[#C5221F]/25 hover:bg-[#C5221F]/40 text-[#F28B82] border-[#C5221F]/60"],
-              ["wazuh_ssh_bruteforce", "Wazuh SSH Brute", "bg-[#12B5CB]/20 hover:bg-[#12B5CB]/35 text-[#78D9EC] border-[#12B5CB]/50"],
-              ["wazuh_sqli", "Wazuh SQLi Probe", "bg-[#4285F4]/20 hover:bg-[#4285F4]/35 text-[#A8C7FA] border-[#4285F4]/50"],
-              ["bad_deploy", "Bad Deploy (HITL)", "bg-[#FBBC04]/20 hover:bg-[#FBBC04]/35 text-[#FDD663] border-[#FBBC04]/50"],
-            ].map(([key, label, cls]) => (
-              <button
-                key={key}
-                disabled={!!busyKey}
-                onClick={() => simulate(key, label)}
-                className={`${cls} border rounded-full px-4 py-2 text-xs font-semibold transition disabled:opacity-50`}
-              >
-                {busyKey === key ? "Triggering..." : label}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Main Pro Workspace: Incidents & AI RCA (Left) + CrowdSec/Snyk + Sub-App Logs & Details (Right) */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Incidents & AI RCA Timeline */}
-          <div className="lg:col-span-7 rounded-2xl bg-[#1B1F27] border border-[#2D333F] p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold text-white uppercase tracking-wider">
-                Incidents, AI Root Cause Analysis &amp; Self-Healing Timeline
-              </h2>
-              <span className="text-xs text-[#9AA0A6]">{incidents.length} recorded</span>
-            </div>
-
-            {incidents.length === 0 ? (
-              <div className="text-center py-12 text-[#9AA0A6] text-xs border border-dashed border-[#3B4252] rounded-xl">
-                System nominal. Click any simulator pill above to trigger a live fault or cyberattack.
-              </div>
-            ) : (
-              <div className="space-y-4 max-h-[680px] overflow-y-auto pr-1">
-                {incidents.map((inc) => (
-                  <div key={inc.id} className="rounded-xl bg-[#13161C] border border-[#2D333F] p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-semibold ${SEV_STYLE[inc.severity] || SEV_STYLE.HIGH}`}>
-                          {inc.severity}
-                        </span>
-                        <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-semibold ${STATUS_STYLE[inc.status] || STATUS_STYLE.ANALYZING}`}>
-                          {inc.status}
-                        </span>
-                        <h3 className="text-sm font-semibold text-white">{inc.title}</h3>
-                      </div>
-                      <span className="text-[11px] font-mono text-[#9AA0A6]">{inc.id}</span>
+          {/* RIGHT SIDE — Triggers, AI Diagnosis, Security & Sub-App Logs */}
+          <div className="lg:col-span-8 space-y-5">
+            {/* HITL Gate (Only shows when paused for human approval) */}
+            {pending.length > 0 && (
+              <section className="rounded-2xl border border-amber-400/60 bg-amber-500/10 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-amber-300 font-semibold text-xs uppercase tracking-wider">
+                  <AlertTriangle className="w-4 h-4" /> Approval Needed ({pending.length})
+                </div>
+                {pending.map((inc) => (
+                  <div key={inc.id} className="rounded-xl bg-[#111827] border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-semibold text-white">{inc.title}</div>
+                      <div className="text-xs text-slate-300 mt-0.5">{inc.root_cause}</div>
                     </div>
-
-                    <div className="rounded-xl bg-[#0D1015] border border-[#262B35] p-3.5 space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] text-[#8AB4F8] font-medium">
-                        <span>AI Root Cause Analysis ({inc.ai_engine})</span>
-                        <span>Confidence: {Math.round((inc.confidence || 0.85) * 100)}%</span>
-                      </div>
-                      <p className="text-xs text-[#E3E3E3] leading-relaxed">{inc.root_cause}</p>
-                      <div className="text-[11px] text-[#9AA0A6] pt-1">
-                        Action: <span className="font-mono text-[#81C995]">{inc.recommended_action}</span>
-                        {inc.resolution_notes ? <span className="ml-2 text-[#C4C7C5]">· {inc.resolution_notes}</span> : null}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      {(inc.timeline || []).map((ev, idx) => (
-                        <div key={idx} className="flex items-start gap-2 text-[11px]">
-                          <span className="px-2 py-0.5 rounded-md bg-[#222731] text-[#8AB4F8] font-mono shrink-0">
-                            {ev.stage}
-                          </span>
-                          <span className="text-[#C4C7C5]">{ev.message}</span>
-                        </div>
-                      ))}
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        onClick={() => decide(inc.id, "approve")}
+                        disabled={busyKey === inc.id}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      </button>
+                      <button
+                        onClick={() => decide(inc.id, "reject")}
+                        disabled={busyKey === inc.id}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> Reject
+                      </button>
                     </div>
                   </div>
                 ))}
-              </div>
+              </section>
             )}
-          </div>
 
-          {/* Right Side: Security Findings + Sub-Application Live Logs & Details */}
-          <div className="lg:col-span-5 space-y-5">
-            {/* CrowdSec CTI + Wazuh + Snyk */}
-            <div className="rounded-2xl bg-[#1B1F27] border border-[#2D333F] p-5 space-y-3">
+            {/* Demo Triggers */}
+            <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-white uppercase tracking-wider">
-                  CrowdSec CTI + Wazuh + Snyk
-                </h2>
-                <span className="text-xs text-[#9AA0A6]">{findings.length} findings</span>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-white">Demo Triggers</h2>
+                <span className="text-[11px] text-slate-400">Auto-detect → AI Fix → Verify</span>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {[
+                  ["cpu_spike", "CPU Spike", "bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border-amber-500/40"],
+                  ["memory_leak", "Mem Leak", "bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 border-violet-500/40"],
+                  ["500_storm", "500 Storm", "bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border-rose-500/40"],
+                  ["crash", "Crash App", "bg-red-500/20 hover:bg-red-500/35 text-red-300 border-red-500/50"],
+                  ["wazuh_ssh_bruteforce", "SSH Attack", "bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 border-cyan-500/40"],
+                  ["wazuh_sqli", "SQLi Attack", "bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border-sky-500/40"],
+                  ["bad_deploy", "Bad Deploy", "bg-yellow-500/15 hover:bg-yellow-500/30 text-yellow-300 border-yellow-500/40"],
+                ].map(([key, label, cls]) => (
+                  <button
+                    key={key}
+                    disabled={!!busyKey}
+                    onClick={() => simulate(key, label)}
+                    className={`${cls} border rounded-full px-4 py-1.5 text-xs font-semibold transition disabled:opacity-50`}
+                  >
+                    {busyKey === key ? "Running..." : label}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* AI Diagnosis & Recovery */}
+            <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-white">AI Diagnosis &amp; Recovery</h2>
+                <span className="text-[11px] text-slate-400">{incidents.length} total</span>
               </div>
 
-              <div className="flex gap-2.5">
-                <input
-                  value={lookupIp}
-                  onChange={(e) => setLookupIp(e.target.value)}
-                  placeholder="Lookup IP in CrowdSec CTI..."
-                  className="flex-1 rounded-full bg-[#111318] border border-[#3B4252] px-4 py-2 text-xs text-white font-mono focus:outline-none focus:border-[#8AB4F8]"
-                />
-                <button
-                  onClick={runCrowdSecLookup}
-                  disabled={busyKey === "crowdsec"}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FDD663] hover:bg-[#F6C84C] text-[#281E00] text-xs font-semibold transition disabled:opacity-50"
-                >
-                  <Search className="w-3.5 h-3.5" />
-                  {busyKey === "crowdsec" ? "..." : "CTI Lookup"}
-                </button>
-              </div>
-
-              {crowdsecRes && (
-                <div className="rounded-xl bg-[#111318] border border-[#FDD663]/40 p-3 text-[11px] text-[#FCE8B2]">
-                  <span className="font-bold">{crowdsecRes.verdict}</span> · {crowdsecRes.summary}
-                </div>
-              )}
-
-              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                {findings.length === 0 ? (
-                  <p className="text-xs text-[#9AA0A6]">No security findings recorded yet.</p>
-                ) : (
-                  findings.map((f) => (
-                    <div key={f.id} className="rounded-xl bg-[#13161C] border border-[#2D333F] p-3 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-[#C58AF9]/15 text-[#C58AF9]">
-                          {f.tool}
-                        </span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${SEV_STYLE[f.severity] || SEV_STYLE.MEDIUM}`}>
-                          {f.severity}
-                        </span>
-                      </div>
-                      <div className="text-xs font-semibold text-white">
-                        {f.cve_or_rule_id} · {f.package_or_rule}
-                      </div>
-                      <div className="text-[11px] text-[#C4C7C5]">{f.title}</div>
-                      <div className="text-[11px] text-[#81C995]">{f.remediation}</div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            {/* Sub-Application Inspector: Target Microservice Details, Live Logs & Audit Trail */}
-            <div className="rounded-2xl bg-[#1B1F27] border border-[#2D333F] p-5 space-y-4">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2">
-                  <Server className="w-4 h-4 text-[#8AB4F8]" />
-                  <h2 className="text-xs font-semibold text-white uppercase tracking-wider">
-                    Sub-App Details &amp; Logs (SentinelPay :8001)
-                  </h2>
-                </div>
-                <button
-                  onClick={pingNormalWork}
-                  disabled={busyKey === "normal"}
-                  className="px-3 py-1.5 rounded-full bg-[#262B35] hover:bg-[#323846] border border-[#3B4252] text-[11px] font-medium text-[#8AB4F8] transition"
-                >
-                  {busyKey === "normal" ? "Pinging..." : "Test /normal-work"}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-xl bg-[#13161C] border border-[#2D333F] p-2.5">
-                  <div className="text-[10px] text-[#9AA0A6]">Service State</div>
-                  <div className={`text-xs font-semibold mt-0.5 ${healthyNow ? "text-[#81C995]" : "text-[#F28B82]"}`}>
-                    {healthyNow ? "200 OK" : `HTTP ${latest?.status_code ?? 0}`}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-[#13161C] border border-[#2D333F] p-2.5">
-                  <div className="text-[10px] text-[#9AA0A6]">Release</div>
-                  <div className="text-xs font-mono font-semibold text-white mt-0.5">
-                    {latest?.version || "v2.4.0-stable"}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-[#13161C] border border-[#2D333F] p-2.5">
-                  <div className="text-[10px] text-[#9AA0A6]">Runtime Mode</div>
-                  <div className="text-xs font-semibold text-[#8AB4F8] mt-0.5">
-                    {statusInfo?.target_mode || "managed"}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 border-b border-[#2D333F] pb-2">
-                <button
-                  onClick={() => setSubAppTab("logs")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${subAppTab === "logs" ? "bg-[#8AB4F8]/20 text-[#8AB4F8]" : "text-[#9AA0A6] hover:text-white"}`}
-                >
-                  <Terminal className="w-3.5 h-3.5" /> Sub-App Logs ({targetLogs.length})
-                </button>
-                <button
-                  onClick={() => setSubAppTab("audit")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${subAppTab === "audit" ? "bg-[#8AB4F8]/20 text-[#8AB4F8]" : "text-[#9AA0A6] hover:text-white"}`}
-                >
-                  <Database className="w-3.5 h-3.5" /> Safeguard Audit ({auditLogs.length})
-                </button>
-              </div>
-
-              {subAppTab === "logs" ? (
-                <div className="rounded-xl bg-[#0D1015] border border-[#262B35] p-3 font-mono text-[11px] space-y-1.5 max-h-56 overflow-y-auto">
-                  {targetLogs.length === 0 ? (
-                    <div className="text-[#747B89]">
-                      {SENTINEL_API_URL
-                        ? "Waiting for target microservice logs..."
-                        : "Connect NEXT_PUBLIC_SENTINEL_API_URL to stream live /logs from the sub-application."}
-                    </div>
-                  ) : (
-                    targetLogs.slice(-18).map((l, idx) => (
-                      <div
-                        key={idx}
-                        className={
-                          l.level === "CRITICAL" || l.level === "ERROR"
-                            ? "text-[#F28B82]"
-                            : l.level === "WARN"
-                            ? "text-[#FDD663]"
-                            : "text-[#C4C7C5]"
-                        }
-                      >
-                        [{l.level}] ({l.component}) {l.message}
-                      </div>
-                    ))
-                  )}
+              {incidents.length === 0 ? (
+                <div className="text-center py-8 text-slate-400 text-xs border border-dashed border-slate-700 rounded-xl">
+                  All systems healthy. Click any trigger above to test self-healing.
                 </div>
               ) : (
-                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                  {auditLogs.length === 0 ? (
-                    <p className="text-xs text-[#9AA0A6]">No safeguard audit actions recorded yet.</p>
-                  ) : (
-                    auditLogs.map((a) => (
-                      <div key={a.id} className="rounded-xl bg-[#13161C] border border-[#2D333F] px-3 py-2 text-[11px] flex justify-between gap-2">
-                        <div>
-                          <span className="font-mono text-[#8AB4F8]">{a.action}</span>
-                          <span className="text-[#9AA0A6]"> by {a.actor}</span>
+                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                  {incidents.map((inc) => (
+                    <div key={inc.id} className="rounded-xl bg-[#090D16] border border-slate-800 p-3.5 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${SEV_STYLE[inc.severity] || SEV_STYLE.HIGH}`}>
+                            {inc.severity}
+                          </span>
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${STATUS_STYLE[inc.status] || STATUS_STYLE.ANALYZING}`}>
+                            {inc.status}
+                          </span>
+                          <span className="text-xs font-semibold text-white">{inc.title}</span>
                         </div>
-                        <span className="font-semibold text-[#81C995]">{a.outcome}</span>
+                        <span className="text-[10px] font-mono text-slate-500">{inc.id}</span>
                       </div>
-                    ))
-                  )}
+
+                      <div className="rounded-lg bg-[#111827] border border-slate-800/80 p-3 space-y-1">
+                        <div className="flex justify-between text-[11px] text-sky-300 font-medium">
+                          <span>{inc.ai_engine}</span>
+                          <span>{Math.round((inc.confidence || 0.85) * 100)}%</span>
+                        </div>
+                        <p className="text-xs text-slate-200 leading-relaxed">{inc.root_cause}</p>
+                        <div className="text-[11px] text-slate-400">
+                          Fix: <span className="font-mono text-emerald-300">{inc.recommended_action}</span>
+                          {inc.resolution_notes ? <span className="ml-2 text-slate-300">· {inc.resolution_notes}</span> : null}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {(inc.timeline || []).map((ev, idx) => (
+                          <span key={idx} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300" title={ev.message}>
+                            <strong className="text-sky-300 font-mono">{ev.stage}</strong>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
+            </section>
+
+            {/* Bottom Row: Security Intel + Sub-App Details & Logs */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Security Intel */}
+              <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-white">Security Intel</h2>
+                  <span className="text-[11px] text-slate-400">{findings.length} alerts</span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={lookupIp}
+                    onChange={(e) => setLookupIp(e.target.value)}
+                    placeholder="Check IP..."
+                    className="flex-1 rounded-full bg-[#090D16] border border-slate-700 px-3.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-sky-400"
+                  />
+                  <button
+                    onClick={runCrowdSecLookup}
+                    disabled={busyKey === "crowdsec"}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold"
+                  >
+                    <Search className="w-3 h-3" /> Check IP
+                  </button>
+                </div>
+                {crowdsecRes && (
+                  <div className="rounded-lg bg-[#090D16] border border-amber-400/40 p-2 text-[11px] text-amber-200">
+                    <strong>{crowdsecRes.verdict}</strong> · {crowdsecRes.summary}
+                  </div>
+                )}
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {findings.map((f) => (
+                    <div key={f.id} className="rounded-xl bg-[#090D16] border border-slate-800 p-2.5 space-y-0.5">
+                      <div className="flex justify-between text-[10px]">
+                        <span className="text-violet-300 font-semibold uppercase">{f.tool}</span>
+                        <span className="text-amber-300 font-semibold">{f.severity}</span>
+                      </div>
+                      <div className="text-xs font-semibold text-white">{f.cve_or_rule_id}</div>
+                      <div className="text-[11px] text-slate-400 truncate">{f.title}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Sub-App Logs & Audit */}
+              <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Server className="w-4 h-4 text-sky-400" />
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-white">App Logs &amp; Audit</h2>
+                  </div>
+                  <button
+                    onClick={pingApp}
+                    disabled={busyKey === "ping"}
+                    className="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-300 font-medium border border-slate-700"
+                  >
+                    {busyKey === "ping" ? "..." : "Ping App"}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setSubTab("logs")}
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${subTab === "logs" ? "bg-sky-500/20 text-sky-300" : "text-slate-400"}`}
+                  >
+                    <Terminal className="w-3 h-3" /> Logs ({targetLogs.length})
+                  </button>
+                  <button
+                    onClick={() => setSubTab("audit")}
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${subTab === "audit" ? "bg-sky-500/20 text-sky-300" : "text-slate-400"}`}
+                  >
+                    <Database className="w-3 h-3" /> Audit ({auditLogs.length})
+                  </button>
+                  <span className="ml-auto text-[11px] text-slate-400">{statusInfo?.target_mode || "cloud"}</span>
+                </div>
+
+                {subTab === "logs" ? (
+                  <div className="rounded-xl bg-[#090D16] border border-slate-800 p-2.5 font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto">
+                    {targetLogs.length === 0 ? (
+                      <div className="text-slate-500">Waiting for app logs...</div>
+                    ) : (
+                      targetLogs.slice(-15).map((l, idx) => (
+                        <div key={idx} className={l.level === "CRITICAL" || l.level === "ERROR" ? "text-rose-300" : "text-slate-300"}>
+                          [{l.level}] {l.message}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    {auditLogs.map((a) => (
+                      <div key={a.id} className="rounded-lg bg-[#090D16] border border-slate-800 px-3 py-1.5 text-[11px] flex justify-between gap-2">
+                        <span className="font-mono text-sky-300 truncate">{a.action}</span>
+                        <span className="text-emerald-300 font-semibold">{a.outcome}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
           </div>
-        </section>
+        </div>
       </main>
     </div>
   );

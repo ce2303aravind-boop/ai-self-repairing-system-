@@ -275,14 +275,15 @@ class SentinelMonitor:
             seed=enriched_seed,
         )
 
-        next_status = "AWAITING_APPROVAL" if rca.requires_approval else "REMEDIATING"
+        auto_execute = (not rca.requires_approval) or settings.full_autopilot
+        next_status = "REMEDIATING" if auto_execute else "AWAITING_APPROVAL"
         updated = self.db.update_incident(
             incident_id,
             {
                 "severity": rca.severity,
                 "root_cause": rca.root_cause,
                 "recommended_action": rca.recommended_action,
-                "requires_approval": rca.requires_approval,
+                "requires_approval": False if auto_execute else rca.requires_approval,
                 "action_params": rca.action_params,
                 "confidence": rca.confidence,
                 "ai_engine": rca.ai_engine,
@@ -293,14 +294,15 @@ class SentinelMonitor:
                 "stage": "THINK",
                 "message": (
                     f"AI RCA ({rca.ai_engine}): {rca.recommended_action} "
-                    f"({'HITL approval required' if rca.requires_approval else 'low-risk auto-heal approved'})"
+                    f"({'auto-heal triggered' if auto_execute else 'HITL approval required'})"
                 ),
             },
         )
         broadcaster.publish("incident_updated", updated or {})
 
-        if not rca.requires_approval:
-            await self.executor.execute_and_verify(incident_id, actor="sentinel-autonomous")
+        if auto_execute:
+            actor = "sentinel-autopilot" if (rca.requires_approval and settings.full_autopilot) else "sentinel-autonomous"
+            await self.executor.execute_and_verify(incident_id, actor=actor)
 
     async def _loop(self) -> None:
         while self._running:

@@ -3,15 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Project Sentinel — AI Security & Self-Healing AIOps</title>
+  <title>Project Sentinel — AI Self-Healing Ops</title>
   <script src="/vendor/tailwindcss.js"></script>
   <script src="/vendor/react.production.min.js"></script>
   <script src="/vendor/react-dom.production.min.js"></script>
   <script src="/vendor/babel.min.js"></script>
   <style>
-    body { background: #111318; color: #E3E3E3; font-family: 'Google Sans', Roboto, Inter, system-ui, -apple-system, sans-serif; }
-    .g-card { background: #1B1F27; border: 1px solid #2D333F; }
-    .g-subcard { background: #13161C; border: 1px solid #2D333F; }
+    body { background: #090D16; color: #F1F5F9; font-family: Inter, system-ui, -apple-system, sans-serif; }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -20,57 +18,52 @@
   <script type="text/babel">
     const { useState, useEffect, useMemo } = React;
 
-    function Sparkline({ data, valueKey, maxVal = 100, stroke = "#8AB4F8", alertThreshold }) {
+    function Sparkline({ data, valueKey, maxVal = 100, stroke = "#38BDF8", alertThreshold }) {
       const width = 320;
-      const height = 104;
+      const height = 96;
       const points = useMemo(() => {
         if (!data || data.length === 0) return "";
         const slice = data.slice(-30);
         const top = Math.max(maxVal, ...slice.map(d => Number(d[valueKey] || 0)), 1);
         return slice.map((d, i) => {
           const x = slice.length === 1 ? width : (i / (slice.length - 1)) * width;
-          const y = height - (Math.min(top, Number(d[valueKey] || 0)) / top) * (height - 16) - 8;
+          const y = height - (Math.min(top, Number(d[valueKey] || 0)) / top) * (height - 14) - 7;
           return `${x.toFixed(1)},${y.toFixed(1)}`;
         }).join(" ");
       }, [data, valueKey, maxVal]);
 
       return (
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-28 overflow-visible">
-          <line x1="0" x2={width} y1={height * 0.25} y2={height * 0.25} stroke="#282E3A" strokeDasharray="3 3" />
-          <line x1="0" x2={width} y1={height * 0.5} y2={height * 0.5} stroke="#282E3A" strokeDasharray="3 3" />
-          <line x1="0" x2={width} y1={height * 0.75} y2={height * 0.75} stroke="#282E3A" strokeDasharray="3 3" />
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-24 overflow-visible">
+          <line x1="0" x2={width} y1={height * 0.33} y2={height * 0.33} stroke="#1E293B" strokeDasharray="3 3" />
+          <line x1="0" x2={width} y1={height * 0.66} y2={height * 0.66} stroke="#1E293B" strokeDasharray="3 3" />
           {alertThreshold != null && (
             <line
               x1="0" x2={width}
-              y1={height - (Math.min(maxVal, alertThreshold) / maxVal) * (height - 16) - 8}
-              y2={height - (Math.min(maxVal, alertThreshold) / maxVal) * (height - 16) - 8}
-              stroke="#F28B82" strokeDasharray="4 4" strokeOpacity="0.6"
+              y1={height - (Math.min(maxVal, alertThreshold) / maxVal) * (height - 14) - 7}
+              y2={height - (Math.min(maxVal, alertThreshold) / maxVal) * (height - 14) - 7}
+              stroke="#F43F5E" strokeDasharray="4 4" strokeOpacity="0.55"
             />
           )}
-          {points && (
-            <>
-              <polyline fill="none" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={points} />
-            </>
-          )}
+          {points && <polyline fill="none" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={points} />}
         </svg>
       );
     }
 
     const STATUS_COLORS = {
-      RESOLVED: "bg-[#81C995]/15 text-[#81C995] border-[#81C995]/40",
-      AWAITING_APPROVAL: "bg-[#FDD663]/20 text-[#FDD663] border-[#FDD663]/50",
-      REMEDIATING: "bg-[#8AB4F8]/20 text-[#8AB4F8] border-[#8AB4F8]/50",
-      VERIFYING: "bg-[#C58AF9]/20 text-[#C58AF9] border-[#C58AF9]/50",
-      ANALYZING: "bg-[#C58AF9]/20 text-[#C58AF9] border-[#C58AF9]/50",
-      ESCALATED: "bg-[#F28B82]/20 text-[#F28B82] border-[#F28B82]/50",
-      REJECTED: "bg-[#9AA0A6]/20 text-[#9AA0A6] border-[#9AA0A6]/40",
+      RESOLVED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+      AWAITING_APPROVAL: "bg-amber-500/20 text-amber-300 border-amber-400/50",
+      REMEDIATING: "bg-sky-500/20 text-sky-300 border-sky-400/50",
+      VERIFYING: "bg-violet-500/20 text-violet-300 border-violet-400/50",
+      ANALYZING: "bg-violet-500/20 text-violet-300 border-violet-400/50",
+      ESCALATED: "bg-rose-500/20 text-rose-300 border-rose-400/50",
+      REJECTED: "bg-slate-500/20 text-slate-300 border-slate-500/40",
     };
 
     const SEV_COLORS = {
-      CRITICAL: "bg-[#F28B82]/15 text-[#F28B82] border-[#F28B82]/40",
-      HIGH: "bg-[#FDD663]/15 text-[#FDD663] border-[#FDD663]/40",
-      MEDIUM: "bg-[#8AB4F8]/15 text-[#8AB4F8] border-[#8AB4F8]/40",
-      LOW: "bg-[#81C995]/15 text-[#81C995] border-[#81C995]/40",
+      CRITICAL: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+      HIGH: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+      MEDIUM: "bg-sky-500/15 text-sky-300 border-sky-500/40",
+      LOW: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
     };
 
     function App() {
@@ -81,15 +74,16 @@
       const [auditLogs, setAuditLogs] = useState([]);
       const [targetLogs, setTargetLogs] = useState([]);
       const [sseConnected, setSseConnected] = useState(false);
+      const [autopilot, setAutopilot] = useState(false);
       const [busyAction, setBusyAction] = useState("");
       const [toast, setToast] = useState("");
       const [lookupIp, setLookupIp] = useState("185.220.101.47");
       const [crowdsecResult, setCrowdsecResult] = useState(null);
-      const [subAppTab, setSubAppTab] = useState("logs");
+      const [subTab, setSubTab] = useState("logs");
 
       const showToast = (msg) => {
         setToast(msg);
-        setTimeout(() => setToast(""), 4200);
+        setTimeout(() => setToast(""), 3500);
       };
 
       const fetchAll = async () => {
@@ -97,12 +91,13 @@
           const [st, mt, inc, sec, aud, lg] = await Promise.all([
             fetch("/api/status").then(r => r.json()),
             fetch("/api/metrics?limit=40").then(r => r.json()),
-            fetch("/api/incidents?limit=25").then(r => r.json()),
-            fetch("/api/security/findings?limit=20").then(r => r.json()),
-            fetch("/api/audit-logs?limit=20").then(r => r.json()),
+            fetch("/api/incidents?limit=20").then(r => r.json()),
+            fetch("/api/security/findings?limit=15").then(r => r.json()),
+            fetch("/api/audit-logs?limit=15").then(r => r.json()),
             fetch("/api/logs").then(r => r.json()),
           ]);
           setStatus(st);
+          setAutopilot(Boolean(st?.full_autopilot));
           setMetrics(mt.metrics || []);
           setIncidents(inc.incidents || []);
           setFindings(sec.findings || []);
@@ -124,12 +119,12 @@
         es.addEventListener("incident_created", (e) => {
           const parsed = JSON.parse(e.data);
           setIncidents(prev => [parsed.payload, ...prev.filter(x => x.id !== parsed.payload.id)]);
-          fetch("/api/audit-logs?limit=20").then(r => r.json()).then(d => setAuditLogs(d.audit_logs || []));
+          fetch("/api/audit-logs?limit=15").then(r => r.json()).then(d => setAuditLogs(d.audit_logs || []));
         });
         es.addEventListener("incident_updated", (e) => {
           const parsed = JSON.parse(e.data);
           setIncidents(prev => prev.map(x => x.id === parsed.payload.id ? parsed.payload : x));
-          fetch("/api/audit-logs?limit=20").then(r => r.json()).then(d => setAuditLogs(d.audit_logs || []));
+          fetch("/api/audit-logs?limit=15").then(r => r.json()).then(d => setAuditLogs(d.audit_logs || []));
           fetch("/api/logs").then(r => r.json()).then(d => setTargetLogs(d.logs || []));
         });
         es.addEventListener("security_finding", (e) => {
@@ -147,11 +142,22 @@
       const latest = metrics[metrics.length - 1] || status?.latest_metric || {};
       const pendingApprovals = incidents.filter(i => i.status === "AWAITING_APPROVAL" || i.status === "ESCALATED");
 
+      const toggleAutopilot = async () => {
+        const next = !autopilot;
+        setAutopilot(next);
+        await fetch("/api/autopilot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: next }),
+        });
+        showToast(next ? "100% Full Autopilot ON" : "Smart Auto ON");
+      };
+
       const triggerScenario = async (scenario, label) => {
         setBusyAction(scenario);
         try {
           await fetch(`/api/demo/simulate/${scenario}`, { method: "POST" });
-          showToast(`Triggered: ${label} — Watch Observe → Think → Act → Verify!`);
+          showToast(`Started: ${label}`);
           fetchAll();
         } finally {
           setBusyAction("");
@@ -162,7 +168,7 @@
         setBusyAction("cve");
         try {
           const res = await fetch("/api/security/scan", { method: "POST" }).then(r => r.json());
-          showToast(`CVE Scan complete (${res.scan_source}): ${res.findings_count} findings`);
+          showToast(`CVE Scan: ${res.findings_count} findings`);
           fetchAll();
         } finally {
           setBusyAction("");
@@ -179,18 +185,18 @@
             body: JSON.stringify({ ip: lookupIp.trim() }),
           }).then(r => r.json());
           setCrowdsecResult(res);
-          showToast(`CrowdSec CTI (${res.ip}): ${res.verdict} (score ${res.overall_score ?? 0}/5)`);
+          showToast(`CrowdSec: ${res.verdict} (${res.overall_score ?? 0}/5)`);
           fetchAll();
         } finally {
           setBusyAction("");
         }
       };
 
-      const pingNormalWork = async () => {
-        setBusyAction("normal");
+      const pingApp = async () => {
+        setBusyAction("ping");
         try {
           const res = await fetch("/api/demo/normal-work", { method: "POST" }).then(r => r.json());
-          showToast(`Target /normal-work → HTTP ${res.status_code} ${res.data?.tx_id ? `(${res.data.tx_id})` : ""}`);
+          showToast(`App Ping → HTTP ${res.status_code}`);
           fetchAll();
         } finally {
           setBusyAction("");
@@ -201,332 +207,244 @@
         await fetch(`/api/incidents/${id}/${decision}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ operator: "sre-lead" }),
+          body: JSON.stringify({ operator: "admin" }),
         });
-        showToast(decision === "approve" ? "HITL Fix Approved — executing & verifying..." : "Action Rejected & logged");
+        showToast(decision === "approve" ? "Approved — healing & verifying..." : "Rejected");
         fetchAll();
       };
 
       return (
-        <div className="max-w-[1440px] mx-auto px-5 py-6 space-y-6">
-          {/* Google Material Header */}
-          <header className="g-card rounded-2xl px-6 py-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 shadow-lg">
-            <div className="flex items-center gap-4">
-              <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border ${latest.healthy ? "bg-[#81C995]/15 border-[#81C995]/40 text-[#81C995]" : "bg-[#F28B82]/15 border-[#F28B82]/40 text-[#F28B82]"}`}>
-                <span className={`w-3 h-3 rounded-full ${latest.healthy ? "bg-[#81C995]" : "bg-[#F28B82] animate-pulse"}`} />
+        <div className="max-w-[1440px] mx-auto px-5 py-5 space-y-5">
+          {/* Header */}
+          <header className="rounded-2xl bg-[#111827] border border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+            <div className="flex items-center gap-3.5">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${latest.healthy ? "bg-emerald-500/15 border-emerald-500/40" : "bg-rose-500/15 border-rose-500/40"}`}>
+                <span className={`w-3 h-3 rounded-full ${latest.healthy ? "bg-emerald-400" : "bg-rose-400 animate-pulse"}`} />
               </div>
-              <div className="space-y-1">
+              <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h1 className="text-lg font-semibold tracking-tight text-white">PROJECT SENTINEL</h1>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#8AB4F8]/15 text-[#8AB4F8] border border-[#8AB4F8]/30 font-medium">
-                    Autonomous AIOps &amp; Security
-                  </span>
-                  <span className={`text-xs px-2.5 py-0.5 rounded-full border font-medium ${sseConnected ? "bg-[#81C995]/15 text-[#81C995] border-[#81C995]/30" : "bg-[#FDD663]/15 text-[#FDD663] border-[#FDD663]/30"}`}>
-                    {sseConnected ? "Live SSE Stream" : "Connecting..."}
+                  <h1 className="text-base font-bold tracking-wide text-white">PROJECT SENTINEL</h1>
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">AI Self-Healing</span>
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
+                    {sseConnected ? "Live SSE" : "Syncing"}
                   </span>
                 </div>
-                <p className="text-xs text-[#9AA0A6]">
-                  Observe → Think → Act → Verify · AI: <span className="text-[#E3E3E3]">{status?.integrations?.gemini_ai?.mode || "loading"}</span> · DB: <span className="text-[#E3E3E3]">{status?.integrations?.neon_postgres?.configured ? "Neon Postgres (neondb)" : (status?.integrations?.supabase?.mode || "sqlite")}</span> · Snyk: <span className="text-[#C58AF9] font-mono">{status?.integrations?.snyk_osv?.org_slug || "ce2303aravind-boop"}</span> · CrowdSec: <span className={status?.integrations?.crowdsec_cti?.enabled ? "text-[#81C995]" : "text-[#FDD663]"}>{status?.integrations?.crowdsec_cti?.enabled ? "Live API" : "Off"}</span>
-                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Observe → Think → Act → Verify · Neon DB + Gemini AI + CrowdSec + Snyk</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className={`px-3.5 py-2 rounded-full border text-xs font-medium ${latest.healthy ? "bg-[#81C995]/10 border-[#81C995]/40 text-[#81C995]" : "bg-[#F28B82]/15 border-[#F28B82]/40 text-[#F28B82]"}`}>
-                Target: {latest.healthy ? "HEALTHY (200 OK)" : `ALERT (${latest.status_code ?? 0})`} · {latest.version || "v2.4.0-stable"}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <div className={`px-3 py-1.5 rounded-full border text-xs font-semibold ${latest.healthy ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300" : "bg-rose-500/15 border-rose-500/40 text-rose-300"}`}>
+                {latest.healthy ? "HEALTHY 200" : `FAULT ${latest.status_code ?? 0}`}
               </div>
+              <button
+                onClick={toggleAutopilot}
+                className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold transition ${autopilot ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300" : "bg-sky-500/15 border-sky-400/40 text-sky-300"}`}
+              >
+                {autopilot ? "Autopilot: 100%" : "Auto: Smart"}
+              </button>
               <button
                 onClick={runCveScan}
                 disabled={busyAction === "cve"}
-                className="px-4 py-2 rounded-full bg-[#A8C7FA] hover:bg-[#8AB4F8] text-[#062E6F] text-xs font-semibold transition disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-full bg-violet-500 hover:bg-violet-400 text-white text-xs font-semibold transition disabled:opacity-50"
               >
-                {busyAction === "cve" ? "Scanning..." : "Run Snyk / OSV Scan"}
+                {busyAction === "cve" ? "Scanning..." : "CVE Scan"}
               </button>
             </div>
           </header>
 
           {toast && (
-            <div className="rounded-xl bg-[#8AB4F8]/15 border border-[#8AB4F8]/40 px-4 py-2.5 text-xs text-[#D2E3FC]">
-              {toast}
-            </div>
+            <div className="rounded-xl bg-sky-500/15 border border-sky-400/40 px-4 py-2 text-xs text-sky-200">{toast}</div>
           )}
 
-          {/* HITL Banner */}
-          {pendingApprovals.length > 0 && (
-            <section className="rounded-2xl border border-[#FDD663]/50 bg-[#FDD663]/10 p-5 space-y-3">
-              <div className="text-sm font-semibold text-[#FDD663]">
-                Human-in-the-Loop Safety Gate ({pendingApprovals.length} High-Risk Action Pending)
-              </div>
-              {pendingApprovals.map(inc => (
-                <div key={inc.id} className="g-card rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-white">{inc.title}</span>
-                      <span className="text-xs px-2 py-0.5 rounded-md bg-[#FDD663]/15 text-[#FDD663] font-mono">
-                        {inc.recommended_action}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#C4C7C5]">{inc.root_cause}</p>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <button
-                      onClick={() => handleDecision(inc.id, "approve")}
-                      className="px-4 py-2 rounded-full bg-[#81C995] hover:bg-[#6BBF82] text-[#072711] text-xs font-semibold transition"
-                    >
-                      Approve &amp; Verify
-                    </button>
-                    <button
-                      onClick={() => handleDecision(inc.id, "reject")}
-                      className="px-4 py-2 rounded-full bg-[#2D333F] hover:bg-[#3A4252] text-[#E3E3E3] text-xs font-semibold transition"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </section>
-          )}
-
-          {/* 2 + 2 Telemetry Grid */}
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="g-card rounded-2xl p-4">
-                <div className="flex justify-between items-center text-xs text-[#9AA0A6] mb-2">
-                  <span>CPU Utilization</span>
-                  <span className="text-[#8AB4F8] font-mono font-semibold text-base">{Number(latest.cpu_percent || 0).toFixed(1)}%</span>
-                </div>
-                <Sparkline data={metrics} valueKey="cpu_percent" maxVal={100} stroke="#8AB4F8" alertThreshold={80} />
+          {/* Main Split: LEFT = 4 Ordered Graphs | RIGHT = Controls, AI Diagnosis, Security & Logs */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <aside className="lg:col-span-4 space-y-3.5">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">Live Metrics</h2>
+                <span className="text-[11px] text-slate-400">{latest.version || "v2.4.0-stable"}</span>
               </div>
 
-              <div className="g-card rounded-2xl p-4">
-                <div className="flex justify-between items-center text-xs text-[#9AA0A6] mb-2">
-                  <span>Memory Pressure</span>
-                  <span className="text-[#C58AF9] font-mono font-semibold text-base">
-                    {Number(latest.memory_mb || 0).toFixed(0)} MB ({Number(latest.memory_percent || 0).toFixed(0)}%)
-                  </span>
+              <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-sky-400 p-4">
+                <div className="flex justify-between items-center text-xs text-slate-300 mb-1">
+                  <span>1. CPU Load</span>
+                  <span className="text-sky-300 font-mono font-bold text-sm">{Number(latest.cpu_percent || 0).toFixed(1)}%</span>
                 </div>
-                <Sparkline data={metrics} valueKey="memory_percent" maxVal={100} stroke="#C58AF9" alertThreshold={85} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="g-card rounded-2xl p-4">
-                <div className="flex justify-between items-center text-xs text-[#9AA0A6] mb-2">
-                  <span>Health Latency</span>
-                  <span className="text-[#81C995] font-mono font-semibold text-base">{Number(latest.latency_ms || 0).toFixed(0)} ms</span>
-                </div>
-                <Sparkline data={metrics} valueKey="latency_ms" maxVal={2500} stroke="#81C995" alertThreshold={1200} />
+                <Sparkline data={metrics} valueKey="cpu_percent" maxVal={100} stroke="#38BDF8" alertThreshold={80} />
               </div>
 
-              <div className="g-card rounded-2xl p-4">
-                <div className="flex justify-between items-center text-xs text-[#9AA0A6] mb-2">
-                  <span>ML Anomaly Score</span>
-                  <span className={`font-mono font-semibold text-base ${latest.is_anomaly ? "text-[#F28B82]" : "text-[#FDD663]"}`}>
-                    {Number(latest.anomaly_score || 0).toFixed(2)}
-                  </span>
+              <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-violet-400 p-4">
+                <div className="flex justify-between items-center text-xs text-slate-300 mb-1">
+                  <span>2. Memory</span>
+                  <span className="text-violet-300 font-mono font-bold text-sm">{Number(latest.memory_mb || 0).toFixed(0)} MB ({Number(latest.memory_percent || 0).toFixed(0)}%)</span>
                 </div>
-                <Sparkline data={metrics} valueKey="anomaly_score" maxVal={1} stroke="#F28B82" alertThreshold={0.75} />
-              </div>
-            </div>
-          </section>
-
-          {/* Spaced Google-style Demo Simulator Toolbar */}
-          <section className="g-card rounded-2xl p-5 space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <h2 className="text-xs font-semibold text-white uppercase tracking-wider">Live Fault &amp; Attack Simulator (Judge Demo Controls)</h2>
-              <span className="text-xs text-[#9AA0A6]">Triggers real faults on Target Microservice → Sentinel detects, runs AI RCA &amp; self-heals</span>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              {[
-                ["cpu_spike", "CPU Spike (95%)", "bg-[#E37400]/20 hover:bg-[#E37400]/35 text-[#FABB70] border-[#E37400]/50"],
-                ["memory_leak", "Memory Leak", "bg-[#A142F4]/20 hover:bg-[#A142F4]/35 text-[#D7AEFB] border-[#A142F4]/50"],
-                ["500_storm", "DB 500 Storm", "bg-[#EA4335]/20 hover:bg-[#EA4335]/35 text-[#F6AEA9] border-[#EA4335]/50"],
-                ["crash", "Crash Process", "bg-[#C5221F]/25 hover:bg-[#C5221F]/40 text-[#F28B82] border-[#C5221F]/60"],
-                ["wazuh_ssh_bruteforce", "Wazuh SSH Brute", "bg-[#12B5CB]/20 hover:bg-[#12B5CB]/35 text-[#78D9EC] border-[#12B5CB]/50"],
-                ["wazuh_sqli", "Wazuh SQLi Probe", "bg-[#4285F4]/20 hover:bg-[#4285F4]/35 text-[#A8C7FA] border-[#4285F4]/50"],
-                ["bad_deploy", "Bad Deploy (HITL)", "bg-[#FBBC04]/20 hover:bg-[#FBBC04]/35 text-[#FDD663] border-[#FBBC04]/50"],
-              ].map(([key, label, cls]) => (
-                <button
-                  key={key}
-                  disabled={!!busyAction}
-                  onClick={() => triggerScenario(key, label)}
-                  className={`${cls} border rounded-full px-4 py-2 text-xs font-semibold transition disabled:opacity-50`}
-                >
-                  {busyAction === key ? "Triggering..." : label}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          {/* Main Grid: Incidents + Security & Sub-App Details/Logs */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-7 g-card rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-white uppercase tracking-wider">Incidents, AI Root Cause Analysis &amp; Self-Healing Timeline</h2>
-                <span className="text-xs text-[#9AA0A6]">{incidents.length} recorded</span>
+                <Sparkline data={metrics} valueKey="memory_percent" maxVal={100} stroke="#A78BFA" alertThreshold={85} />
               </div>
 
-              {incidents.length === 0 ? (
-                <div className="text-center py-12 text-[#9AA0A6] text-xs border border-dashed border-[#3B4252] rounded-xl">
-                  System nominal. Click any simulator pill above to trigger a live fault or cyberattack.
+              <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-emerald-400 p-4">
+                <div className="flex justify-between items-center text-xs text-slate-300 mb-1">
+                  <span>3. Latency</span>
+                  <span className="text-emerald-300 font-mono font-bold text-sm">{Number(latest.latency_ms || 0).toFixed(0)} ms</span>
                 </div>
-              ) : (
-                <div className="space-y-4 max-h-[680px] overflow-y-auto pr-1">
-                  {incidents.map(inc => (
-                    <div key={inc.id} className="g-subcard rounded-xl p-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-semibold ${SEV_COLORS[inc.severity] || SEV_COLORS.HIGH}`}>
-                            {inc.severity}
-                          </span>
-                          <span className={`text-[11px] px-2.5 py-0.5 rounded-full border font-semibold ${STATUS_COLORS[inc.status] || STATUS_COLORS.ANALYZING}`}>
-                            {inc.status}
-                          </span>
-                          <h3 className="text-sm font-semibold text-white">{inc.title}</h3>
-                        </div>
-                        <span className="text-[11px] font-mono text-[#9AA0A6]">{inc.id}</span>
+                <Sparkline data={metrics} valueKey="latency_ms" maxVal={2500} stroke="#10B981" alertThreshold={1200} />
+              </div>
+
+              <div className="rounded-2xl bg-[#111827] border border-slate-800 border-t-2 border-t-rose-400 p-4">
+                <div className="flex justify-between items-center text-xs text-slate-300 mb-1">
+                  <span>4. ML Anomaly</span>
+                  <span className={`font-mono font-bold text-sm ${latest.is_anomaly ? "text-rose-400" : "text-amber-300"}`}>{Number(latest.anomaly_score || 0).toFixed(2)}</span>
+                </div>
+                <Sparkline data={metrics} valueKey="anomaly_score" maxVal={1} stroke="#F43F5E" alertThreshold={0.75} />
+              </div>
+            </aside>
+
+            <div className="lg:col-span-8 space-y-5">
+              {pendingApprovals.length > 0 && (
+                <section className="rounded-2xl border border-amber-400/60 bg-amber-500/10 p-4 space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-amber-300">Approval Needed ({pendingApprovals.length})</div>
+                  {pendingApprovals.map(inc => (
+                    <div key={inc.id} className="rounded-xl bg-[#111827] border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="text-sm font-semibold text-white">{inc.title}</div>
+                        <div className="text-xs text-slate-300 mt-0.5">{inc.root_cause}</div>
                       </div>
-
-                      <div className="rounded-xl bg-[#0D1015] border border-[#262B35] p-3.5 space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] text-[#8AB4F8] font-medium">
-                          <span>AI Root Cause Analysis ({inc.ai_engine})</span>
-                          <span>Confidence: {Math.round((inc.confidence || 0.85) * 100)}%</span>
-                        </div>
-                        <p className="text-xs text-[#E3E3E3] leading-relaxed">{inc.root_cause}</p>
-                        <div className="text-[11px] text-[#9AA0A6] pt-1">
-                          Action: <span className="font-mono text-[#81C995]">{inc.recommended_action}</span>
-                          {inc.resolution_notes && <span className="ml-2 text-[#C4C7C5]">· {inc.resolution_notes}</span>}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        {(inc.timeline || []).map((ev, idx) => (
-                          <div key={idx} className="flex items-start gap-2 text-[11px]">
-                            <span className="px-2 py-0.5 rounded-md bg-[#222731] text-[#8AB4F8] font-mono shrink-0">{ev.stage}</span>
-                            <span className="text-[#C4C7C5]">{ev.message}</span>
-                          </div>
-                        ))}
+                      <div className="flex items-center gap-2.5">
+                        <button onClick={() => handleDecision(inc.id, "approve")} className="px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Approve</button>
+                        <button onClick={() => handleDecision(inc.id, "reject")} className="px-4 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Reject</button>
                       </div>
                     </div>
                   ))}
-                </div>
+                </section>
               )}
-            </div>
 
-            <div className="lg:col-span-5 space-y-5">
-              <div className="g-card rounded-2xl p-5 space-y-3">
+              <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-semibold text-white uppercase tracking-wider">CrowdSec CTI + Wazuh + Snyk</h2>
-                  <span className="text-xs text-[#9AA0A6]">{findings.length} findings</span>
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-white">Demo Triggers</h2>
+                  <span className="text-[11px] text-slate-400">Auto-detect → AI Fix → Verify</span>
                 </div>
-                <div className="flex gap-2.5">
-                  <input
-                    value={lookupIp}
-                    onChange={e => setLookupIp(e.target.value)}
-                    placeholder="Check IP in CrowdSec CTI..."
-                    className="flex-1 rounded-full bg-[#111318] border border-[#3B4252] px-4 py-2 text-xs text-white font-mono"
-                  />
-                  <button
-                    onClick={runCrowdSecLookup}
-                    disabled={busyAction === "crowdsec"}
-                    className="px-4 py-2 rounded-full bg-[#FDD663] hover:bg-[#F6C84C] text-[#281E00] text-xs font-semibold disabled:opacity-50"
-                  >
-                    {busyAction === "crowdsec" ? "..." : "CTI Lookup"}
-                  </button>
-                </div>
-                {crowdsecResult && (
-                  <div className="rounded-xl bg-[#111318] border border-[#FDD663]/40 p-3 text-[11px] text-[#FCE8B2]">
-                    <span className="font-bold">{crowdsecResult.verdict}</span> · {crowdsecResult.summary}
-                  </div>
-                )}
-                <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                  {findings.length === 0 ? (
-                    <p className="text-xs text-[#9AA0A6]">No security findings yet.</p>
-                  ) : findings.map(f => (
-                    <div key={f.id} className="g-subcard rounded-xl p-3 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-[#C58AF9]/15 text-[#C58AF9]">
-                          {f.tool}
-                        </span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${SEV_COLORS[f.severity] || SEV_COLORS.MEDIUM}`}>
-                          {f.severity}
-                        </span>
-                      </div>
-                      <div className="text-xs font-semibold text-white">{f.cve_or_rule_id} · {f.package_or_rule}</div>
-                      <div className="text-[11px] text-[#C4C7C5]">{f.title}</div>
-                      <div className="text-[11px] text-[#81C995]">{f.remediation}</div>
-                    </div>
+                <div className="flex flex-wrap gap-2.5">
+                  {[
+                    ["cpu_spike", "CPU Spike", "bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border-amber-500/40"],
+                    ["memory_leak", "Mem Leak", "bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 border-violet-500/40"],
+                    ["500_storm", "500 Storm", "bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border-rose-500/40"],
+                    ["crash", "Crash App", "bg-red-500/20 hover:bg-red-500/35 text-red-300 border-red-500/50"],
+                    ["wazuh_ssh_bruteforce", "SSH Attack", "bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 border-cyan-500/40"],
+                    ["wazuh_sqli", "SQLi Attack", "bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border-sky-500/40"],
+                    ["bad_deploy", "Bad Deploy", "bg-yellow-500/15 hover:bg-yellow-500/30 text-yellow-300 border-yellow-500/40"],
+                  ].map(([key, label, cls]) => (
+                    <button
+                      key={key}
+                      disabled={!!busyAction}
+                      onClick={() => triggerScenario(key, label)}
+                      className={`${cls} border rounded-full px-4 py-1.5 text-xs font-semibold transition disabled:opacity-50`}
+                    >
+                      {busyAction === key ? "Running..." : label}
+                    </button>
                   ))}
                 </div>
-              </div>
+              </section>
 
-              <div className="g-card rounded-2xl p-5 space-y-4">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h2 className="text-xs font-semibold text-white uppercase tracking-wider">Sub-App Details &amp; Logs (SentinelPay :8001)</h2>
-                  <button
-                    onClick={pingNormalWork}
-                    disabled={busyAction === "normal"}
-                    className="px-3 py-1.5 rounded-full bg-[#262B35] hover:bg-[#323846] border border-[#3B4252] text-[11px] font-medium text-[#8AB4F8]"
-                  >
-                    {busyAction === "normal" ? "Pinging..." : "Test /normal-work"}
-                  </button>
+              <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-white">AI Diagnosis &amp; Recovery</h2>
+                  <span className="text-[11px] text-slate-400">{incidents.length} total</span>
                 </div>
-
-                <div className="grid grid-cols-3 gap-2.5 text-center">
-                  <div className="g-subcard rounded-xl p-2.5">
-                    <div className="text-[10px] text-[#9AA0A6]">Service State</div>
-                    <div className={`text-xs font-semibold mt-0.5 ${latest.healthy ? "text-[#81C995]" : "text-[#F28B82]"}`}>
-                      {latest.healthy ? "200 OK" : `HTTP ${latest.status_code ?? 0}`}
-                    </div>
-                  </div>
-                  <div className="g-subcard rounded-xl p-2.5">
-                    <div className="text-[10px] text-[#9AA0A6]">Release</div>
-                    <div className="text-xs font-mono font-semibold text-white mt-0.5">{latest.version || "v2.4.0-stable"}</div>
-                  </div>
-                  <div className="g-subcard rounded-xl p-2.5">
-                    <div className="text-[10px] text-[#9AA0A6]">Mode</div>
-                    <div className="text-xs font-semibold text-[#8AB4F8] mt-0.5">{status?.target_mode || "process"}</div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 border-b border-[#2D333F] pb-2">
-                  <button
-                    onClick={() => setSubAppTab("logs")}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium ${subAppTab === "logs" ? "bg-[#8AB4F8]/20 text-[#8AB4F8]" : "text-[#9AA0A6] hover:text-white"}`}
-                  >
-                    Sub-App Logs ({targetLogs.length})
-                  </button>
-                  <button
-                    onClick={() => setSubAppTab("audit")}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium ${subAppTab === "audit" ? "bg-[#8AB4F8]/20 text-[#8AB4F8]" : "text-[#9AA0A6] hover:text-white"}`}
-                  >
-                    Safeguard Audit ({auditLogs.length})
-                  </button>
-                </div>
-
-                {subAppTab === "logs" ? (
-                  <div className="rounded-xl bg-[#0D1015] border border-[#262B35] p-3 font-mono text-[11px] space-y-1.5 max-h-56 overflow-y-auto">
-                    {targetLogs.slice(-18).map((l, i) => (
-                      <div key={i} className={l.level === "CRITICAL" || l.level === "ERROR" ? "text-[#F28B82]" : (l.level === "WARN" ? "text-[#FDD663]" : "text-[#C4C7C5]")}>
-                        [{l.level}] ({l.component}) {l.message}
-                      </div>
-                    ))}
-                    {targetLogs.length === 0 && <div className="text-[#747B89]">Waiting for target microservice logs...</div>}
-                  </div>
+                {incidents.length === 0 ? (
+                  <div className="text-center py-8 text-slate-400 text-xs border border-dashed border-slate-700 rounded-xl">All systems healthy. Click any trigger above to test self-healing.</div>
                 ) : (
-                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                    {auditLogs.map(a => (
-                      <div key={a.id} className="g-subcard rounded-xl px-3 py-2 text-[11px] flex justify-between gap-2">
-                        <div>
-                          <span className="font-mono text-[#8AB4F8]">{a.action}</span>
-                          <span className="text-[#9AA0A6]"> by {a.actor}</span>
+                  <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+                    {incidents.map(inc => (
+                      <div key={inc.id} className="rounded-xl bg-[#090D16] border border-slate-800 p-3.5 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${SEV_COLORS[inc.severity] || SEV_COLORS.HIGH}`}>{inc.severity}</span>
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${STATUS_COLORS[inc.status] || STATUS_COLORS.ANALYZING}`}>{inc.status}</span>
+                            <span className="text-xs font-semibold text-white">{inc.title}</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-500">{inc.id}</span>
                         </div>
-                        <span className="font-semibold text-[#81C995]">{a.outcome}</span>
+                        <div className="rounded-lg bg-[#111827] border border-slate-800/80 p-3 space-y-1">
+                          <div className="flex justify-between text-[11px] text-sky-300 font-medium">
+                            <span>{inc.ai_engine}</span>
+                            <span>{Math.round((inc.confidence || 0.85) * 100)}%</span>
+                          </div>
+                          <p className="text-xs text-slate-200 leading-relaxed">{inc.root_cause}</p>
+                          <div className="text-[11px] text-slate-400">
+                            Fix: <span className="font-mono text-emerald-300">{inc.recommended_action}</span>
+                            {inc.resolution_notes && <span className="ml-2 text-slate-300">· {inc.resolution_notes}</span>}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(inc.timeline || []).map((ev, idx) => (
+                            <span key={idx} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300" title={ev.message}>
+                              <strong className="text-sky-300 font-mono">{ev.stage}</strong>
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     ))}
-                    {auditLogs.length === 0 && <p className="text-xs text-[#9AA0A6]">No safeguard audit actions yet.</p>}
                   </div>
                 )}
+              </section>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-white">Security Intel</h2>
+                    <span className="text-[11px] text-slate-400">{findings.length} alerts</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <input value={lookupIp} onChange={e => setLookupIp(e.target.value)} placeholder="Check IP..." className="flex-1 rounded-full bg-[#090D16] border border-slate-700 px-3.5 py-1.5 text-xs text-white font-mono" />
+                    <button onClick={runCrowdSecLookup} disabled={busyAction === "crowdsec"} className="px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold">Check IP</button>
+                  </div>
+                  {crowdsecResult && (
+                    <div className="rounded-lg bg-[#090D16] border border-amber-400/40 p-2 text-[11px] text-amber-200">
+                      <strong>{crowdsecResult.verdict}</strong> · {crowdsecResult.summary}
+                    </div>
+                  )}
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {findings.map(f => (
+                      <div key={f.id} className="rounded-xl bg-[#090D16] border border-slate-800 p-2.5 space-y-0.5">
+                        <div className="flex justify-between text-[10px]">
+                          <span className="text-violet-300 font-semibold uppercase">{f.tool}</span>
+                          <span className="text-amber-300 font-semibold">{f.severity}</span>
+                        </div>
+                        <div className="text-xs font-semibold text-white">{f.cve_or_rule_id}</div>
+                        <div className="text-[11px] text-slate-400 truncate">{f.title}</div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="rounded-2xl bg-[#111827] border border-slate-800 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-white">App Logs &amp; Audit</h2>
+                    <button onClick={pingApp} disabled={busyAction === "ping"} className="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-300 font-medium border border-slate-700">
+                      {busyAction === "ping" ? "..." : "Ping App"}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setSubTab("logs")} className={`px-3 py-1 rounded-full text-xs font-medium ${subTab === "logs" ? "bg-sky-500/20 text-sky-300" : "text-slate-400"}`}>Logs ({targetLogs.length})</button>
+                    <button onClick={() => setSubTab("audit")} className={`px-3 py-1 rounded-full text-xs font-medium ${subTab === "audit" ? "bg-sky-500/20 text-sky-300" : "text-slate-400"}`}>Audit ({auditLogs.length})</button>
+                  </div>
+                  {subTab === "logs" ? (
+                    <div className="rounded-xl bg-[#090D16] border border-slate-800 p-2.5 font-mono text-[11px] space-y-1 max-h-48 overflow-y-auto">
+                      {targetLogs.slice(-15).map((l, i) => (
+                        <div key={i} className={l.level === "CRITICAL" || l.level === "ERROR" ? "text-rose-300" : "text-slate-300"}>[{l.level}] {l.message}</div>
+                      ))}
+                      {targetLogs.length === 0 && <div className="text-slate-500">Waiting for app logs...</div>}
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                      {auditLogs.map(a => (
+                        <div key={a.id} className="rounded-lg bg-[#090D16] border border-slate-800 px-3 py-1.5 text-[11px] flex justify-between gap-2">
+                          <span className="font-mono text-sky-300 truncate">{a.action}</span>
+                          <span className="text-emerald-300 font-semibold">{a.outcome}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
               </div>
             </div>
           </div>
