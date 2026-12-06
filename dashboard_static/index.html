@@ -465,7 +465,15 @@
             </div>
           </div>
         </div>
-      </main>
-    </div>
-  );
-}
+      );
+    }
+
+    const rootEl = document.getElementById("root");
+    if (ReactDOM.createRoot) {
+      ReactDOM.createRoot(rootEl).render(<App />);
+    } else {
+      ReactDOM.render(<App />, rootEl);
+    }
+  </script>
+</body>
+</html>
